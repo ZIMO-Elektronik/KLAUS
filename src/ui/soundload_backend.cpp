@@ -27,6 +27,7 @@
 
 #include "ui/soundload_backend.hpp"
 #include <tinyfiledialogs/tinyfiledialogs.h>
+#include "process/decup_ein/soundload.hpp"
 #include "process/mdu_ein/soundload.hpp"
 #include "process/susiv2/soundload.hpp"
 
@@ -123,18 +124,31 @@ void SoundLoadBackend::choose_file() {
  */
 void SoundLoadBackend::start_process() {
   SoundLoadMode mode{};
-  if (auto ui{_weakUi.lock()}) { mode = (*ui)->get_sound_load_mode(); }
+  DecoderType type{};
+  if (auto ui{_weakUi.lock()}) {
+    mode = (*ui)->get_sound_load_mode();
+    type = (*ui)->get_decoder_type();
+  }
 
   switch (mode) {
     case SoundLoadMode::ZUSI:
-      if (_pManager->emplace<process::susiv2::SoundLoad>(_path))
+      if (_pManager->emplace<process::susiv2::SoundLoad>(_zpp))
         _pManager->execute();
       else std::cerr << "Manager is busy" << std::endl;
       break;
-    case SoundLoadMode::MDU:
-      if (_pManager->emplace<process::mdu_ein::SoundLoad>(_path))
-        _pManager->execute();
-      else std::cerr << "Manager is busy" << std::endl;
+    case SoundLoadMode::Track:
+      switch (type) {
+        case DecoderType::MSMNFS:
+          if (_pManager->emplace<process::mdu_ein::SoundLoad>(_zpp))
+            _pManager->execute();
+          else std::cerr << "Manager is busy" << std::endl;
+          break;
+        case DecoderType::MX:
+          if (_pManager->emplace<process::decup_ein::SoundLoad>(_zpp))
+            _pManager->execute();
+          else std::cerr << "Manager is busy" << std::endl;
+          break;
+      }
       break;
   }
 }

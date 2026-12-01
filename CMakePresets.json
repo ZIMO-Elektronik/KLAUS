@@ -16,7 +16,8 @@
             "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
             "binaryDir": "build",
             "cacheVariables": {
-                "CMAKE_BUILD_PARALLEL_LEVEL": "16"
+                "CMAKE_BUILD_PARALLEL_LEVEL": "16",
+                "CPM_libULF_SOURCE": "${sourceDir}/../libULF"
             }
         },
         {

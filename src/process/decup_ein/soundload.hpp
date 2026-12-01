@@ -52,6 +52,7 @@ private:
   void erase();
   void write();
   void writeCVs();
+  void end();
 
   void checkAbort();
 
