@@ -45,6 +45,7 @@ import { HelpPopup } from "../utility/help-popup/help-popup.slint";
 import { HelpButton } from "../utility/help-popup/help-button.slint";
 import { UpdateInfoPanel } from "update-info-panel.slint";
 import { UpdateInfo } from "update-info.slint";
+import { ExplainedButton } from "../utility/explained-button.slint";
 
 export component UpdatePage inherits Rectangle {
     in property <bool> has-file: true;
@@ -92,92 +93,100 @@ export component UpdatePage inherits Rectangle {
             HorizontalLayout {
                 vertical-stretch: 1;
 
-                VerticalLayout {
-                    padding-left: 20px;
-                    spacing: 15px;
+                VerticalBox {
                     alignment: start;
 
                     HorizontalLayout {
-                        alignment: start;
-                        spacing: 16px;
+                        spacing: 6px;
 
-                        HelpPopup {
-                            help-text: @tr("Fetches the latest MS/MN/FS update file (.zsu)");
-                            visible: help-mode-button.help-mode;
-                        }
+                        Rectangle {
+                            border-color: Palette.alternate-background;
+                            border-radius: 2px;
+                            border-width: 1px;
 
-                        Button {
-                            text: @tr("Fetch latest");
-                            enabled: !ProgressViewContext.is-process-running;
-                            clicked => {
-                                root.fetch-file();
+                            VerticalBox {
+                                alignment: start;
+
+                                Text {
+                                    text: @tr("Local firmware");
+                                }
+
+                                ExplainedButton {
+                                    button-text: @tr("Choose file");
+                                    button-enabled: !ProgressViewContext.is-process-running;
+                                    help-enabled: help-mode-button.help-mode;
+                                }
                             }
                         }
 
-                        DecoderTypeSelector {
-                            selected-decoder-type <=> root.decoder-type;
-                        }
-                    }
+                        Rectangle {
+                            border-color: Palette.alternate-background;
+                            border-radius: 2px;
+                            border-width: 1px;
 
-                    HorizontalLayout {
-                        alignment: start;
-                        spacing: 16px;
+                            VerticalBox {
+                                alignment: start;
 
-                        HelpPopup {
-                            help-text: @tr("Opens a file dialog and requires you to choose an update file (.zsu)");
-                            visible: help-mode-button.help-mode;
-                        }
+                                Text {
+                                    text: @tr("Official firmware");
+                                }
 
-                        Button {
-                            text: @tr("Choose file");
-                            enabled: !ProgressViewContext.is-process-running;
-                            clicked => {
-                                root.choose-file();
-                            }
-                        }
-                    }
+                                ExplainedButton {
+                                    button-text: @tr("(Re-)Fetch");
+                                    help-enabled: help-mode-button.help-mode;
+                                }
 
-                    // Start-Button
-                    HorizontalLayout {
-                        alignment: start;
-                        spacing: 16px;
+                                ExplainedButton {
+                                    button-text: @tr("Select MX Firmware");
+                                    button-enabled: !ProgressViewContext.is-process-running;
+                                    help-enabled: help-mode-button.help-mode;
+                                }
 
-                        HelpPopup {
-                            help-text: @tr("Begin the update procedure. Ensure, that the decoder is properly connected to the update device before clicking here");
-                            visible: help-mode-button.help-mode;
-                        }
-
-                        Button {
-                            text: @tr("Start update");
-                            enabled: root.has-file && !ProgressViewContext.is-process-running;
-                            clicked => {
-                                root.start-process();
+                                ExplainedButton {
+                                    button-text: @tr("Select MS Firmware");
+                                    button-enabled: !ProgressViewContext.is-process-running;
+                                    help-enabled: help-mode-button.help-mode;
+                                }
                             }
                         }
                     }
 
-                    if root.decoder-type == DecoderType.MS-MN-FS && (root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert):
-                    HorizontalLayout {
-                        spacing: 16px;
+                    Rectangle {
+                        border-color: Palette.alternate-background;
+                        border-radius: 2px;
+                        border-width: 1px;
 
-                        HelpPopup {
-                            help-text: @tr("Choose the entry used to begin the update sequence.");
-                            visible: help-mode-button.help-mode;
-                        }
+                        HorizontalBox {
+                            alignment: start;
 
-                        EntrySelector {
-                            type <=> root.entry-type;
+                            ExplainedButton {
+                                button-text: @tr("Start Update");
+                                button-enabled: !ProgressViewContext.is-process-running;
+                                help-enabled: help-mode-button.help-mode;
+                            }
+
+                            if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
+                                enabled: root.decoder-type == DecoderType.MS-MN-FS;
+                            }
                         }
                     }
                 }
 
-                if root.option-level == OptionLevel.Expert: FirmwareSelector {
-                    firmwares <=> root.firmwares;
-                    help-mode <=> help-mode-button.help-mode;
-                }
+                VerticalBox {
+                    Rectangle {
+                        border-color: Palette.alternate-background;
+                        border-radius: 2px;
+                        border-width: 1px;
 
-                if root.option-level != OptionLevel.Expert && root.has-file: UpdateInfoPanel {
-                    update-info <=> root.update-info;
+                        if root.option-level == OptionLevel.Expert: FirmwareSelector {
+                            firmwares <=> root.firmwares;
+                            help-mode <=> help-mode-button.help-mode;
+                        }
+
+                        if root.option-level != OptionLevel.Expert && root.has-file: UpdateInfoPanel {
+                            update-info <=> root.update-info;
+                        }
+                    }
                 }
             }
         }

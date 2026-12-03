@@ -1,0 +1,33 @@
+import { HelpPopup } from "help-popup/help-popup.slint";
+import { Button } from "std-widgets.slint";
+
+export component ExplainedButton {
+    in property <bool> help-enabled: true;
+    in property <string> help-text: @tr("A very accurate and valuable help text");
+
+    in property <bool> button-enabled: true;
+    in property <string> button-text: @tr("Do Something cool");
+
+    callback clicked;
+
+    Rectangle {
+
+        HorizontalLayout {
+            alignment: start;
+
+            button := Button {
+                text <=> root.button-text;
+                enabled <=> root.button-enabled;
+                clicked => root.clicked();
+            }
+        }
+
+        HelpPopup {
+            help-text <=> root.help-text;
+            visible <=> root.help-enabled;
+
+            x: 0 - parent.width / 2;
+            y: 0 - parent.height / 2 + 16px;
+        }
+    }
+}
