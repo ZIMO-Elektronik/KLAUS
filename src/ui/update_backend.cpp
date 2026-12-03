@@ -48,9 +48,11 @@ UpdateBackend::UpdateBackend(std::shared_ptr<ProcessManager> pManager)
 void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
   _weakUi = slint::ComponentWeakHandle<AppWindow>{window};
 
-  window->on_choose_file([this]() { this->choose_file(); });
-  window->on_fetch_file([this]() { this->fetch_file(); });
-  window->on_start_process([this]() { this->start_process(); });
+  window->on_choose_file([this]() { this->choose_firmware(); });
+  window->on_fetch_firmware([this]() { this->fetch_firmware(); });
+  window->on_select_firmware(
+    [this](DecoderType type) { this->select_firmware(type); });
+  window->on_start_process([this]() { this->start_update(); });
 
   auto model{window->get_firmwares()};
   if (model == nullptr) { // Create model if it does not exist
@@ -61,6 +63,10 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
   auto const has_file{this->_path.has_filename()};
   if (has_file) {
     window->set_has_file(true);
+    window->set_decoder_type(_zsu->firmwares().front().type() == 1 ||
+                                 _zsu->firmwares().front().type() == 2
+                               ? DecoderType::MX
+                               : DecoderType::MSMNFS);
   } else {
     window->set_has_file(false);
   }
@@ -73,32 +79,25 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
  * Starts a blocking native file dialog and handles the result
  *
  */
-void UpdateBackend::choose_file() {
-  char const* filterPatterns[] = {"*.zsu"};
+void UpdateBackend::choose_firmware() {
+  std::array<char const*, 1> filter_patterns{"*.zsu"};
 
-  char const* selectedPath =
-    tinyfd_openFileDialog("Select a ZSU file", // Dialog-Title
-                          "",                  // Standard-path (empty == cwd)
-                          1,                   // Filter count
-                          filterPatterns,      // Filter array
-                          "ZSU files (*.zsu)", // Filter description
-                          0                    // 0 = Only one file selectable
-    );
+  char const* c_path{tinyfd_openFileDialog(
+    "Select a Firmware file",            // Dialog-Title
+    "",                                  // Standard-path (empty == cwd)
+    filter_patterns.size(),              // Filter count
+    filter_patterns.data(),              // Filter array
+    "Firmware collection files (*.zsu)", // Filter description
+    0                                    // 0 = Only one file selectable
+    )};
 
   // Check if the user has aborted the selection
-  if (!selectedPath) {
+  if (!c_path) {
     std::cout << "Selection aborted." << std::endl;
     return;
   }
 
-  std::filesystem::path zsuPath(selectedPath);
-
-  // Print path
-  std::cout << "Selected\n";
-  std::cout << "Absolute path: " << zsuPath << "\n";
-  std::cout << "File name:     " << zsuPath.filename() << "\n";
-
-  _path = zsuPath;
+  _path = std::filesystem::path{c_path};
 
   open_file(true);
 }
@@ -106,17 +105,20 @@ void UpdateBackend::choose_file() {
 /**
  * Fetches latest firmware file and open
  */
-void UpdateBackend::fetch_file() {
+void UpdateBackend::fetch_firmware() {
   try {
-    if (auto ui{_weakUi.lock()}) {
-
-      _path = (*ui)->get_decoder_type() == DecoderType::MSMNFS
-                ? helper::FirmwareFetcher::fetchLatestMS()
-                : helper::FirmwareFetcher::fetchLatestMX();
-      open_file(false);
-    }
+    helper::FirmwareFetcher::fetch(true);
   } catch (std::exception const& e) {
     std::cerr << "Unable to fetch file. " << e.what() << std::endl;
+  }
+}
+
+void UpdateBackend::select_firmware(DecoderType type) {
+  try {
+    _path = helper::FirmwareFetcher::select(type);
+    open_file(false);
+  } catch (std::exception const& e) {
+    std::cerr << "Unable to select file. " << e.what() << std::endl;
   }
 }
 
@@ -127,7 +129,7 @@ void UpdateBackend::fetch_file() {
  * Creates and starts a the selected process
  *
  */
-void UpdateBackend::start_process() {
+void UpdateBackend::start_update() {
   /// Careful, we can only pass an empty list while the underlying process sends
   /// an entry on ID 0 in that case.
   auto decoder_ids{prepare_selected_firmware_list<true>()};
@@ -174,7 +176,13 @@ void UpdateBackend::open_file(bool local) {
   create_update_info(local);
   create_firmware_list();
 
-  if (auto ui{_weakUi.lock()}) { (*ui)->set_has_file(true); }
+  if (auto ui{_weakUi.lock()}) {
+    (*ui)->set_has_file(true);
+    (*ui)->set_decoder_type(_zsu->firmwares().front().type() == 1 ||
+                                _zsu->firmwares().front().type() == 2
+                              ? DecoderType::MX
+                              : DecoderType::MSMNFS);
+  }
 
   return;
 }

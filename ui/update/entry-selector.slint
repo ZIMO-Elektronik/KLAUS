@@ -26,26 +26,30 @@
  */
 
 import { ComboBox } from "std-widgets.slint";
+import { ExplainedButton } from "../utility/explained-button.slint";
 import { EntryType } from "entry.slint";
 export { EntryType }
 export component EntrySelector inherits Rectangle {
     in-out property <EntryType> type;
 
+    in property <bool> enabled: true;
     preferred-height: layout.preferred-height;
     preferred-width: layout.preferred-width;
 
     layout := HorizontalLayout {
         alignment: start;
-        padding-left: 10px;
-        spacing: 24px;
+        padding-left: 0px;
+        spacing: 6px;
 
         Text {
             text: @tr("Entry type");
             vertical-alignment: center;
-            font-size: 16px;
         }
 
         ComboBox {
+            width: 80px;
+            enabled <=> root.enabled;
+
             model: ["MDU", "DCC"];
 
             current-index: root.type == EntryType.MDU ? 0 : 1;

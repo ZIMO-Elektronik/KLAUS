@@ -1,0 +1,41 @@
+import { ComboBox } from "std-widgets.slint";
+import { NamedComboBox } from "named-combo-box.slint";
+import { HelpPopup } from "help-popup/help-popup.slint";
+
+export component ExplainedNamedComboBox {
+    in property <bool> help-enabled: true;
+    in property <string> help-text: @tr("A very accurate and valuable help text");
+
+    in property <string> box-name-text: @tr("Awesomo 3000");
+    in property <length> box-name-size: 12px;
+
+    in property <length> box-width: 100px;
+    in property <[string]> box-model: ["Awesome", "More awesome", "Bad stuff"];
+    in property <bool> box-enabled: true;
+    out property <int> box-index <=> box.box-index;
+
+    callback selected(string);
+
+    Rectangle {
+        box := NamedComboBox {
+            width: 100%;
+
+            box-name-text <=> root.box-name-text;
+            box-name-size <=> root.box-name-size;
+
+            box-width <=> root.box-width;
+            box-model <=> root.box-model;
+            box-enabled <=> root.box-enabled;
+
+            selected(current-value) => root.selected(current-value);
+        }
+
+        HelpPopup {
+            help-text <=> root.help-text;
+            visible <=> root.help-enabled;
+
+            x: 0 - parent.width / 2 - 8px;
+            y: 0 - parent.height / 2 + 16px;
+        }
+    }
+}

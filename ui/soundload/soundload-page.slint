@@ -46,6 +46,10 @@ import {
 } from "../utility/decoder-type/decoder-type-selector.slint";
 import { HelpPopup } from "../utility/help-popup/help-popup.slint";
 import { ProjectInfoPanel } from "project-info.slint";
+import { ExplainedButton } from "../utility/explained-button.slint";
+import {
+    ExplainedNamedComboBox,
+} from "../utility/explained-named-combo-box.slint";
 
 // Re-export
 export { SoundLoadMode }
@@ -87,93 +91,90 @@ export component SoundLoadPage inherits Rectangle {
             }
 
             HorizontalLayout {
-                spacing: 16px;
                 alignment: start;
 
-                HelpPopup {
-                    help-text: @tr("Opens a file dialog and requires you to choose an update file (.zpp)");
-                    visible: help-mode-button.help-mode;
-                }
+                HorizontalBox {
+                    Rectangle {
+                        border-color: Palette.alternate-background;
+                        border-radius: 2px;
+                        border-width: 1px;
 
-                Button {
-                    text: @tr("Choose file");
-                    // Deaktivieren, wenn der Prozess bereits läuft
-                    enabled: !ProgressViewContext.is-process-running;
-                    clicked => {
-                        root.choose-file();
-                    }
-                }
-            }
+                        VerticalBox {
+                            Text {
+                                text: @tr("Project");
+                            }
 
-            // Start-Button
-            HorizontalLayout {
-                spacing: 16px;
-                alignment: start;
+                            HorizontalLayout {
+                                ExplainedButton {
+                                    button-text: @tr("Choose file");
+                                    button-enabled: !ProgressViewContext.is-process-running;
+                                    help-text: @tr("Choose a Sound Project from your system (.zpp).\n\nPlease ensure that the project is compatible with the connected decoder(-s)");
+                                    help-enabled: help-mode-button.help-mode;
+                                    clicked => root.choose-file();
+                                }
+                            }
 
-                HelpPopup {
-                    help-text: @tr("Begin the soundload procedure. Ensure, that the decoder is properly connected to the update device before clicking here");
-                    visible: help-mode-button.help-mode;
-                }
-
-                Button {
-                    text: @tr("Start soundload");
-                    // Aktiv, wenn eine Datei existiert UND kein Update läuft
-                    enabled: root.has-file && !ProgressViewContext.is-process-running;
-                    clicked => {
-                        root.start-process();
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                spacing: 16px;
-                alignment: start;
-
-                HelpPopup {
-                    help-text: @tr("Choose the entry used to begin the update sequence.");
-                    visible: help-mode-button.help-mode;
-                }
-
-                ModeSelector {
-                    selected-mode <=> root.mode;
-                }
-            }
-
-            if (root.mode != SoundLoadMode.ZUSI): HorizontalLayout {
-                spacing: 16px;
-                alignment: start;
-
-                HelpPopup {
-                    help-text: @tr("Choose the type of decoder to load.");
-                    visible: help-mode-button.help-mode;
-                }
-
-                HorizontalLayout {
-                    spacing: 16px;
-                    alignment: start;
-
-                    Text {
-                        Text {
-                            text: @tr("Type");
-                            font-size: 16px;
-                            vertical-alignment: center;
+                            HorizontalLayout {
+                                ExplainedButton {
+                                    button-text: @tr("Start");
+                                    button-enabled: root.has-file && !ProgressViewContext.is-process-running;
+                                    help-text: @tr("Begin the soundload procedure.\n\n Please ensure, that the decoder is properly connected to the update device before clicking here");
+                                    help-enabled: help-mode-button.help-mode;
+                                    clicked() => root.start-process();
+                                }
+                            }
                         }
                     }
 
-                    DecoderTypeSelector {
-                        selected-decoder-type <=> root.decoder-type;
+                    Rectangle {
+                        border-color: Palette.alternate-background;
+                        border-radius: 2px;
+                        border-width: 1px;
+
+                        VerticalBox {
+                            Text {
+                                text: @tr("Transmission");
+                            }
+
+                            ExplainedNamedComboBox {
+                                box-name-text: "Mode";
+                                box-name-size: 14px;
+
+                                box-width: 140px;
+                                box-model: ["SUSI", "Track"];
+
+                                help-text: @tr("Choose the connection type.\n\nA SUSI transfer is ~10 times faster than track, but most likely requires removing the decoder from their housing.");
+                                help-enabled: help-mode-button.help-mode;
+
+                                selected(current-value) => {
+                                    root.mode = current-value == "SUSI" ? SoundLoadMode.ZUSI : SoundLoadMode.Track;
+                                }
+                            }
+
+                            ExplainedNamedComboBox {
+                                box-name-text: "Type";
+                                box-name-size: 14px;
+
+                                box-width: 140px;
+                                box-model: ["MS-MN-FS", "MX"];
+                                box-enabled: root.mode == SoundLoadMode.Track;
+
+                                help-text: @tr("Choose the type of decoder to load.\n\nOnly relevant if transferring via track");
+                                help-enabled: help-mode-button.help-mode;
+                            }
+                        }
                     }
                 }
-            }
-        }
 
-        if root.has-file: VerticalBox {
-            padding: 20px;
+                if root.has-file: HorizontalBox {
+                    width: 330px;
 
-            ProjectInfoPanel {
-                name: root.project-name;
-                author: root.project-author;
-                email: root.project-email;
+                    ProjectInfoPanel {
+                        name: root.project-name;
+                        author: root.project-author;
+                        email: root.project-email;
+                    }
+                }
             }
         }
     }
