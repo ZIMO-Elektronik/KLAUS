@@ -48,9 +48,11 @@ UpdateBackend::UpdateBackend(std::shared_ptr<ProcessManager> pManager)
 void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
   _weakUi = slint::ComponentWeakHandle<AppWindow>{window};
 
-  window->on_choose_file([this]() { this->choose_file(); });
-  window->on_fetch_file([this]() { this->fetch_file(); });
-  window->on_start_process([this]() { this->start_process(); });
+  window->on_choose_file([this]() { this->choose_firmware(); });
+  window->on_fetch_firmware([this]() { this->fetch_firmware(); });
+  window->on_select_firmware(
+    [this](DecoderType type) { this->select_firmware(type); });
+  window->on_start_process([this]() { this->start_update(); });
 
   auto model{window->get_firmwares()};
   if (model == nullptr) { // Create model if it does not exist
@@ -73,7 +75,7 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
  * Starts a blocking native file dialog and handles the result
  *
  */
-void UpdateBackend::choose_file() {
+void UpdateBackend::choose_firmware() {
   char const* filterPatterns[] = {"*.zsu"};
 
   char const* selectedPath =
@@ -106,17 +108,20 @@ void UpdateBackend::choose_file() {
 /**
  * Fetches latest firmware file and open
  */
-void UpdateBackend::fetch_file() {
+void UpdateBackend::fetch_firmware() {
   try {
-    if (auto ui{_weakUi.lock()}) {
-
-      _path = (*ui)->get_decoder_type() == DecoderType::MSMNFS
-                ? helper::FirmwareFetcher::fetchLatestMS()
-                : helper::FirmwareFetcher::fetchLatestMX();
-      open_file(false);
-    }
+    helper::FirmwareFetcher::fetch(true);
   } catch (std::exception const& e) {
     std::cerr << "Unable to fetch file. " << e.what() << std::endl;
+  }
+}
+
+void UpdateBackend::select_firmware(DecoderType type) {
+  try {
+    _path = helper::FirmwareFetcher::select(type);
+    open_file(false);
+  } catch (std::exception const& e) {
+    std::cerr << "Unable to select file. " << e.what() << std::endl;
   }
 }
 
@@ -127,7 +132,7 @@ void UpdateBackend::fetch_file() {
  * Creates and starts a the selected process
  *
  */
-void UpdateBackend::start_process() {
+void UpdateBackend::start_update() {
   /// Careful, we can only pass an empty list while the underlying process sends
   /// an entry on ID 0 in that case.
   auto decoder_ids{prepare_selected_firmware_list<true>()};

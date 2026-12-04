@@ -64,8 +64,14 @@ export component AppWindow inherits Window {
 
     callback change_page(AppPage);
 
+    // Both SoundLoad and Update select files
     callback choose_file();
-    callback fetch_file();
+
+    // Only Update manages online files
+    callback fetch_firmware();
+    callback select_firmware(DecoderType);
+
+    // Both SoundLoad and Update start a process
     callback start_process();
 
     HorizontalLayout {
@@ -87,15 +93,10 @@ export component AppWindow inherits Window {
                 entry-type <=> root.entry-type;
                 decoder-type <=> root.decoder-type;
                 update-info <=> root.update-info;
-                choose-file => {
-                    root.choose_file();
-                }
-                fetch-file => {
-                    root.fetch_file();
-                }
-                start-process => {
-                    root.start_process();
-                }
+                choose-firmware => root.choose_file();
+                fetch-firmware => root.fetch_firmware();
+                select-firmware(type) => root.select_firmware(type);
+                start-update => root.start_process();
             }
 
             if root.active-page == AppPage.Soundload: SoundLoadPage {

@@ -58,9 +58,12 @@ export component UpdatePage inherits Rectangle {
 
     property <OptionLevel> option-level;
 
-    callback choose-file();
-    callback fetch-file();
-    callback start-process();
+    callback choose-firmware();
+
+    callback fetch-firmware();
+    callback select-firmware(DecoderType);
+
+    callback start-update();
 
     VerticalLayout {
         vertical-stretch: 1;
@@ -115,6 +118,7 @@ export component UpdatePage inherits Rectangle {
                                     button-text: @tr("Choose file");
                                     button-enabled: !ProgressViewContext.is-process-running;
                                     help-enabled: help-mode-button.help-mode;
+                                    clicked => choose-firmware();
                                 }
                             }
                         }
@@ -133,19 +137,23 @@ export component UpdatePage inherits Rectangle {
 
                                 ExplainedButton {
                                     button-text: @tr("(Re-)Fetch");
-                                    help-enabled: help-mode-button.help-mode;
-                                }
-
-                                ExplainedButton {
-                                    button-text: @tr("Select MX Firmware");
                                     button-enabled: !ProgressViewContext.is-process-running;
                                     help-enabled: help-mode-button.help-mode;
+                                    clicked => fetch-firmware();
                                 }
 
                                 ExplainedButton {
                                     button-text: @tr("Select MS Firmware");
                                     button-enabled: !ProgressViewContext.is-process-running;
                                     help-enabled: help-mode-button.help-mode;
+                                    clicked => select-firmware(DecoderType.MS-MN-FS);
+                                }
+
+                                ExplainedButton {
+                                    button-text: @tr("Select MX Firmware");
+                                    button-enabled: !ProgressViewContext.is-process-running;
+                                    help-enabled: help-mode-button.help-mode;
+                                    clicked => select-firmware(DecoderType.MX);
                                 }
                             }
                         }
@@ -163,6 +171,7 @@ export component UpdatePage inherits Rectangle {
                                 button-text: @tr("Start Update");
                                 button-enabled: !ProgressViewContext.is-process-running;
                                 help-enabled: help-mode-button.help-mode;
+                                clicked => start-update();
                             }
 
                             if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
