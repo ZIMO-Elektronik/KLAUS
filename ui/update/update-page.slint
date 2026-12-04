@@ -173,7 +173,7 @@ export component UpdatePage inherits Rectangle {
 
                             ExplainedButton {
                                 button-text: @tr("Start Update");
-                                button-enabled: !ProgressViewContext.is-process-running;
+                                button-enabled: root.has-file && !ProgressViewContext.is-process-running;
                                 help-text: @tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!");
                                 help-enabled: help-mode-button.help-mode;
                                 clicked => start-update();

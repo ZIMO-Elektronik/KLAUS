@@ -31,14 +31,12 @@ export component ProjectInfoPanel inherits Rectangle {
     in property <string> author;
     in property <string> email;
 
-    height: 150px;
-    width: 350px;
-
     background: Palette.alternate-background;
 
     VerticalLayout {
         alignment: start;
         padding: 4px;
+
         Text {
             text: @tr("Project information");
             font-size: 20px;

@@ -15,7 +15,9 @@ export component ExplainedButton {
         HorizontalLayout {
             alignment: start;
 
-            button := Button {
+            Button {
+                width: 100%;
+
                 text <=> root.button-text;
                 enabled <=> root.button-enabled;
                 clicked => root.clicked();
