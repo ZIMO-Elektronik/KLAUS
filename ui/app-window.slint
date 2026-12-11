@@ -39,17 +39,19 @@ import { ProgressViewContext } from "progress/progress-context.slint";
 import { AppContext } from "app-context.slint";
 import { MessageIDAdapter } from "progress/dynamic/step-text.slint";
 import { UpdateInfo } from "update/update-info.slint";
+import { DecoderType } from "utility/decoder-type/decoder-type-selector.slint";
 export { ProgressViewContext, AppContext, MessageIDAdapter }
 export component AppWindow inherits Window {
     title: AppContext.tool-name-acronym;
     width: 800px;
     height: 500px;
 
-    in property <bool> has-file: false;
+    in property <bool> has-file: true;
 
     in property <[FirmwareAdapter]> firmwares;
     in property <[FirmwareAdapter]> filtered-firmwares;
     in-out property <EntryType> entry-type;
+    in-out property <DecoderType> decoder-type;
 
     in-out property active-page <=> nav.active-page;
 
@@ -62,8 +64,14 @@ export component AppWindow inherits Window {
 
     callback change_page(AppPage);
 
+    // Both SoundLoad and Update select files
     callback choose_file();
-    callback fetch_file();
+
+    // Only Update manages online files
+    callback fetch_firmware();
+    callback select_firmware(DecoderType);
+
+    // Both SoundLoad and Update start a process
     callback start_process();
 
     HorizontalLayout {
@@ -83,21 +91,18 @@ export component AppWindow inherits Window {
                 has-file <=> root.has-file;
                 firmwares <=> root.filtered_firmwares;
                 entry-type <=> root.entry-type;
+                decoder-type <=> root.decoder-type;
                 update-info <=> root.update-info;
-                choose-file => {
-                    root.choose_file();
-                }
-                fetch-file => {
-                    root.fetch_file();
-                }
-                start-process => {
-                    root.start_process();
-                }
+                choose-firmware => root.choose_file();
+                fetch-firmware => root.fetch_firmware();
+                select-firmware(type) => root.select_firmware(type);
+                start-update => root.start_process();
             }
 
             if root.active-page == AppPage.Soundload: SoundLoadPage {
                 has-file <=> root.has-file;
                 mode <=> root.sound-load-mode;
+                decoder-type <=> root.decoder-type;
                 project-name: root.zpp_name;
                 project-author: root.zpp_author;
                 project-email: root.zpp_email;

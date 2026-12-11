@@ -78,6 +78,9 @@ File read(std::filesystem::path path) {
   std::string date{};
   std::string url{};
 
+  std::string_view path_{url};
+  std::string_view name_{url};
+
   File output{};
 
   std::string line{};
@@ -124,9 +127,13 @@ File read(std::filesystem::path path) {
           value.insert(value.find_first_of(':'), 1u, 's');
         }
         url.insert(0uz, value);
+        path_ = std::string_view{url}.substr(0uz, value.size());
+        name_ = std::string_view{url}.substr(value.size());
 
       } else if (key == "Datei"sv) {
         url.append(value);
+        path_ = std::string_view{url}.substr(0uz, url.size() - value.size());
+        name_ = std::string_view{url}.substr(url.size() - value.size());
 
       } else throw std::format_error("Unsupported key");
 
@@ -157,10 +164,14 @@ File read(std::filesystem::path path) {
         default: throw std::format_error("Unsupported class terminator");
       }
 
-      output.dsws.push_back(DSW{.group = *group,
-                                .version = std::move(version),
-                                .date = std::move(date),
-                                .url = std::move(url)});
+      output.dsws.push_back(DSW{
+        .group = *group,
+        .version = std::move(version),
+        .date = std::move(date),
+        .url = std::move(url),
+        .path = path_,
+        .name = name_,
+      });
       group.reset();
 
       continue;
@@ -202,6 +213,10 @@ Easy::~Easy() {
  */
 void Easy::fetch(std::filesystem::path path, std::string_view url) {
   auto fp = fopen(path.string().data(), "wb");
+  if (!fp)
+    throw std::runtime_error(
+      std::format("Unable to open file [{}]", path.string()));
+
   curl_easy_setopt(curl, CURLOPT_URL, url.data());
   curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_fn);
@@ -209,7 +224,7 @@ void Easy::fetch(std::filesystem::path path, std::string_view url) {
   auto const res = curl_easy_perform(curl);
   if (res != CURLE_OK) {
     std::cerr << "Curl error: " << res << std::endl;
-    throw std::domain_error{"Unable to fetch URL"};
+    throw std::domain_error{std::format("Unable to fetch URL [{}]", url)};
   }
   fclose(fp);
 }
@@ -232,33 +247,156 @@ size_t Easy::write_fn(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 
 } // namespace detail
 
+std::filesystem::path FirmwareFetcher::select(DecoderType type) {
+  switch (type) {
+    case DecoderType::MSMNFS: return selectMS();
+    case DecoderType::MX: return selectMX();
+    default:
+      throw std::runtime_error(
+        "Attempted to select an unknown decoder firmware type");
+  }
+}
+
 /**
- * Fetches the latest ms decoder firmware
+ * Fetches all online firmwares
+ *
+ * \param force_fetch if `true`, re-fetches existing
+ */
+void FirmwareFetcher::fetch(bool force_fetch) {
+  fetchInfo();
+  if (force_fetch) {
+    selectMS();
+    selectMX();
+  } else {
+    fetchMS();
+    fetchMX();
+  }
+}
+
+/**
+ * Sets up the fetcher
  *
  * \note
- * This may later need extending to support mx decoders
- *
- * \return path to firmware
+ * Fancy words for `creates a cache dir`
  */
-std::filesystem::path FirmwareFetcher::fetchLatest() {
-  detail::curl::Easy easy{};
-
+void FirmwareFetcher::setup() {
   std::filesystem::path cache_dir_path{detail::cache_dir()};
   std::filesystem::create_directory(cache_dir_path);
+}
 
-  // Fetch version info
-  easy.fetch(detail::dsw_version_path(cache_dir_path), detail::dsw_version_url);
+/**
+ * Gets the online MS firmware
+ *
+ * \note
+ * If none has been downloaded, the latest firmware is fetched
+ *
+ * \return Path to firmware file
+ */
+std::filesystem::path FirmwareFetcher::selectMS() {
+  auto const dsw{getInfo(detail::dsw::DSW::Group::MS_MN_FS)};
+  std::filesystem::path zsu_path{detail::cache_dir() / dsw.name};
 
-  // Parse version info
-  auto const file{detail::dsw::read(detail::dsw_version_path(cache_dir_path))};
-  auto const dsw{std::ranges::find_if(file.dsws, [](auto const& dsw) {
-    return dsw.group == detail::dsw::DSW::Group::MS_MN_FS;
-  })};
+  if (!std::filesystem::exists(zsu_path)) fetchMS();
 
-  // Fetch zsu file
-  easy.fetch(detail::ms_zsu_file_path(cache_dir_path), dsw->url.data());
+  return zsu_path;
+}
 
-  return detail::ms_zsu_file_path(cache_dir_path);
+/**
+ * Gets the online MX firmware
+ *
+ * \note
+ * If none has been downloaded, the latest firmware is fetched
+ *
+ * \return Path to firmware file
+ */
+std::filesystem::path FirmwareFetcher::selectMX() {
+  auto const dsw{getInfo(detail::dsw::DSW::Group::MX)};
+  std::filesystem::path zsu_path{detail::cache_dir() / dsw.name};
+
+  if (!std::filesystem::exists(zsu_path)) fetchMX();
+
+  return zsu_path;
+}
+
+/**
+ * Fetches the latest online MS firmware
+ *
+ * \return Path to firmware file
+ */
+std::filesystem::path FirmwareFetcher::fetchMS() {
+  setup();
+  auto const dsw{getInfo(detail::dsw::DSW::Group::MS_MN_FS)};
+
+  std::filesystem::path zsu_path{detail::cache_dir() / dsw.name};
+
+  detail::curl::Easy easy{};
+
+  easy.fetch(zsu_path, dsw.url);
+
+  return zsu_path;
+}
+
+/**
+ * Fetches the latest online MX firmware
+ *
+ * \return Path to firmware file
+ */
+std::filesystem::path FirmwareFetcher::fetchMX() {
+  setup();
+  auto const dsw{getInfo(detail::dsw::DSW::Group::MX)};
+
+  std::filesystem::path zsu_path{detail::cache_dir() / dsw.name};
+
+  detail::curl::Easy easy{};
+
+  easy.fetch(zsu_path, dsw.url);
+
+  return zsu_path;
+}
+
+/**
+ * Fetches the online version info
+ *
+ * \return Path to version info file
+ */
+std::filesystem::path FirmwareFetcher::fetchInfo() {
+  setup();
+  std::filesystem::path dsw_file_path{
+    detail::dsw_version_path(detail::cache_dir())};
+
+  detail::curl::Easy easy{};
+
+  easy.fetch(dsw_file_path, detail::dsw_version_url);
+
+  return dsw_file_path;
+}
+
+/**
+ * Gets an info from a version info file
+ *
+ * \note
+ * If none is found, the file is fetched from its url
+ *
+ * \param group Group to get
+ *
+ * \throws runtime_error  If the file does not contain the given group
+ *
+ * \return Selected Info
+ */
+detail::dsw::DSW FirmwareFetcher::getInfo(detail::dsw::DSW::Group group) {
+  std::filesystem::path dsw_file_path{
+    detail::dsw_version_path(detail::cache_dir())};
+
+  if (!std::filesystem::exists(dsw_file_path)) fetchInfo();
+
+  auto const file{detail::dsw::read(dsw_file_path)};
+  auto const dsw{std::ranges::find_if(
+    file.dsws, [group](auto const& dsw) { return dsw.group == group; })};
+
+  if (dsw == file.dsws.end())
+    throw std::runtime_error("Fetched file does not contain selected group");
+
+  return *dsw;
 }
 
 } // namespace ui::helper

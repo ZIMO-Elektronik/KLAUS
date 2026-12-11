@@ -1,0 +1,32 @@
+import { ComboBox } from "std-widgets.slint";
+
+export component NamedComboBox {
+    in property <string> box-name-text: "Awesomo";
+    in property <length> box-name-size: 12px;
+
+    in property <length> box-width: 100px;
+    in property <[string]> box-model: ["Awesome"];
+    in property <bool> box-enabled: true;
+    out property <int> box-index <=> box.current-index;
+
+    callback selected(string);
+
+    HorizontalLayout {
+        alignment: LayoutAlignment.space-between;
+        spacing: 10px;
+
+        Text {
+            text <=> box-name-text;
+            font-size <=> box-name-size;
+            vertical-alignment: center;
+        }
+
+        box := ComboBox {
+            width <=> root.box-width;
+            enabled <=> box-enabled;
+
+            model <=> box-model;
+            selected(current-value) => root.selected(current-value);
+        }
+    }
+}

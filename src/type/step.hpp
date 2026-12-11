@@ -82,6 +82,9 @@ enum class MessageID {
 
   Abort,
   AbortInit,
+  AbortDevice,
+  AbortType,
+  AbortInvalidLoadCode,
   AbortDecoderSearch,
   AbortFlashErase,
   AbortFlashWrite,

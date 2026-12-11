@@ -27,6 +27,7 @@
 
 #include "ui/update_backend.hpp"
 #include <tinyfiledialogs/tinyfiledialogs.h>
+#include "process/decup_ein/update.hpp"
 #include "ui/helper/firmware_fetcher.hpp"
 
 namespace ui {
@@ -47,9 +48,11 @@ UpdateBackend::UpdateBackend(std::shared_ptr<ProcessManager> pManager)
 void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
   _weakUi = slint::ComponentWeakHandle<AppWindow>{window};
 
-  window->on_choose_file([this]() { this->choose_file(); });
-  window->on_fetch_file([this]() { this->fetch_file(); });
-  window->on_start_process([this]() { this->start_process(); });
+  window->on_choose_file([this]() { this->choose_firmware(); });
+  window->on_fetch_firmware([this]() { this->fetch_firmware(); });
+  window->on_select_firmware(
+    [this](DecoderType type) { this->select_firmware(type); });
+  window->on_start_process([this]() { this->start_update(); });
 
   auto model{window->get_firmwares()};
   if (model == nullptr) { // Create model if it does not exist
@@ -72,32 +75,25 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
  * Starts a blocking native file dialog and handles the result
  *
  */
-void UpdateBackend::choose_file() {
-  char const* filterPatterns[] = {"*.zsu"};
+void UpdateBackend::choose_firmware() {
+  std::array<char const*, 1> filter_patterns{"*.zsu"};
 
-  char const* selectedPath =
-    tinyfd_openFileDialog("Select a ZSU file", // Dialog-Title
-                          "",                  // Standard-path (empty == cwd)
-                          1,                   // Filter count
-                          filterPatterns,      // Filter array
-                          "ZSU files (*.zsu)", // Filter description
-                          0                    // 0 = Only one file selectable
-    );
+  char const* c_path{tinyfd_openFileDialog(
+    "Select a Firmware file",            // Dialog-Title
+    "",                                  // Standard-path (empty == cwd)
+    filter_patterns.size(),              // Filter count
+    filter_patterns.data(),              // Filter array
+    "Firmware collection files (*.zsu)", // Filter description
+    0                                    // 0 = Only one file selectable
+    )};
 
   // Check if the user has aborted the selection
-  if (!selectedPath) {
+  if (!c_path) {
     std::cout << "Selection aborted." << std::endl;
     return;
   }
 
-  std::filesystem::path zsuPath(selectedPath);
-
-  // Print path
-  std::cout << "Selected\n";
-  std::cout << "Absolute path: " << zsuPath << "\n";
-  std::cout << "File name:     " << zsuPath.filename() << "\n";
-
-  _path = zsuPath;
+  _path = std::filesystem::path{c_path};
 
   open_file(true);
 }
@@ -105,12 +101,20 @@ void UpdateBackend::choose_file() {
 /**
  * Fetches latest firmware file and open
  */
-void UpdateBackend::fetch_file() {
+void UpdateBackend::fetch_firmware() {
   try {
-    _path = helper::FirmwareFetcher::fetchLatest();
-    open_file(false);
+    helper::FirmwareFetcher::fetch(true);
   } catch (std::exception const& e) {
     std::cerr << "Unable to fetch file. " << e.what() << std::endl;
+  }
+}
+
+void UpdateBackend::select_firmware(DecoderType type) {
+  try {
+    _path = helper::FirmwareFetcher::select(type);
+    open_file(false);
+  } catch (std::exception const& e) {
+    std::cerr << "Unable to select file. " << e.what() << std::endl;
   }
 }
 
@@ -121,22 +125,34 @@ void UpdateBackend::fetch_file() {
  * Creates and starts a the selected process
  *
  */
-void UpdateBackend::start_process() {
+void UpdateBackend::start_update() {
   /// Careful, we can only pass an empty list while the underlying process sends
   /// an entry on ID 0 in that case.
   auto decoder_ids{prepare_selected_firmware_list<true>()};
 
-  EntryType entry_type{EntryType::MDU};
+  auto const type{_zsu->firmwares().front().type()};
 
-  if (auto ui{_weakUi.lock()}) { entry_type = (*ui)->get_entry_type(); }
+  if (type == 1 || type == 2) {
+    // MX Firmware
+    if (_pManager->emplace<process::decup_ein::Update>(_zsu))
+      _pManager->execute();
+    else std::cerr << "Manager is busy" << std::endl;
+  } else if (type == 3) {
+    // MS MN FS firmware
+    EntryType entry_type{EntryType::MDU};
 
-  if (_pManager->emplace<process::mdu_ein::Update>(
-        _zsu,
-        entry_type == EntryType::MDU ? type::MDUEntryType::MDU
-                                     : type::MDUEntryType::DCC_ZSU,
-        std::move(decoder_ids)))
-    _pManager->execute();
-  else std::cerr << "Manager is busy" << std::endl;
+    if (auto ui{_weakUi.lock()}) { entry_type = (*ui)->get_entry_type(); }
+
+    if (_pManager->emplace<process::mdu_ein::Update>(
+          _zsu,
+          entry_type == EntryType::MDU ? type::MDUEntryType::MDU
+                                       : type::MDUEntryType::DCC_ZSU,
+          std::move(decoder_ids)))
+      _pManager->execute();
+    else std::cerr << "Manager is busy" << std::endl;
+  } else {
+    std::cerr << "Unknown decoder type" << std::endl;
+  }
 }
 
 /**
@@ -170,14 +186,18 @@ void UpdateBackend::open_file(bool local) {
  *       versions
  */
 void UpdateBackend::create_update_info(bool local) {
-  auto const iter{_zsu->begin()};
+  auto firmwares{_zsu->firmwares()};
+  auto firmware{firmwares.front()};
   UpdateInfo info{};
 
   info.file_type = local ? FileType::Local : FileType::Online;
   info.file_name = slint::SharedString{_path.filename().u8string()};
-  info.firmware_type = FirmwareType::MSMNFS;
-  info.version_major = std::stoi(iter.versionMajor().data());
-  info.version_minor = std::stoi(iter.versionMinor().data());
+  info.firmware_type = firmware.type() == 1   ? FirmwareType::MX
+                       : firmware.type() == 2 ? FirmwareType::MX
+                       : firmware.type() == 3 ? FirmwareType::MSMNFS
+                                              : FirmwareType::Unknown;
+  info.version_major = std::stoi(firmware.versionMajor().data());
+  info.version_minor = std::stoi(firmware.versionMinor().data());
 
   if (auto ui{_weakUi.lock()}) { (*ui)->set_update_info(info); }
 }
@@ -191,26 +211,31 @@ void UpdateBackend::create_update_info(bool local) {
  *
  */
 void UpdateBackend::create_firmware_list() {
+  using std::operator""sv;
+
   auto model{std::make_shared<slint::VectorModel<FirmwareAdapter>>()};
 
-  auto iter{_zsu->begin()};
-  auto const end{_zsu->end()};
-
-  do {
+  auto firmwares{_zsu->firmwares()};
+  for (auto firmware : firmwares) {
     auto id_model{std::make_shared<slint::VectorModel<int>>()};
-    auto const id{iter.id()};
+    auto const id{firmware.id()};
 
     for (uint8_t i{0u}; i < sizeof(uint32_t); i++) {
       int byte_val = static_cast<int>((id >> (i * 8)) & 0xFF);
       id_model->push_back(byte_val);
     }
 
-    model->push_back(FirmwareAdapter{.decoder_name = iter.name().substr(
-                                       0, iter.name().find_first_of("-") + 2uz),
-                                     .decoder_id = id_model,
-                                     .major_version = iter.versionMajor(),
-                                     .minor_version = iter.versionMinor()});
-  } while (++iter != end);
+    auto const type{firmware.type()};
+    model->push_back(FirmwareAdapter{
+      .decoder_name =
+        type == 1 || type == 2 ? firmware.name()
+        : type == 3
+          ? firmware.name().substr(0, firmware.name().find_first_of("-") + 2uz)
+          : ""sv,
+      .decoder_id = id_model,
+      .major_version = firmware.versionMajor(),
+      .minor_version = firmware.versionMinor()});
+  }
 
   auto filter_model{std::make_shared<slint::SortModel<FirmwareAdapter>>(
     model, [](FirmwareAdapter const& lhs, FirmwareAdapter const& rhs) {

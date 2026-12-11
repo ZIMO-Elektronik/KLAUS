@@ -27,6 +27,7 @@
 
 #include "ui/soundload_backend.hpp"
 #include <tinyfiledialogs/tinyfiledialogs.h>
+#include "process/decup_ein/soundload.hpp"
 #include "process/mdu_ein/soundload.hpp"
 #include "process/susiv2/soundload.hpp"
 
@@ -70,15 +71,15 @@ void SoundLoadBackend::connect(slint::ComponentHandle<AppWindow> window) {
  *
  */
 void SoundLoadBackend::choose_file() {
-  char const* filterPatterns[] = {"*.zpp"};
+  std::array<char const*, 1> file_patterns{"*.zpp"};
 
   char const* selectedPath =
-    tinyfd_openFileDialog("Select a ZPP file", // Dialog-Title
-                          "",                  // Standard-path (empty == cwd)
-                          1,                   // Filter count
-                          filterPatterns,      // Filter array
-                          "ZPP files (*.zpp)", // Filter description
-                          0                    // 0 = Only one file selectable
+    tinyfd_openFileDialog("Select a ZPP file",  // Dialog-Title
+                          "",                   // Standard-path (empty == cwd)
+                          file_patterns.size(), // Filter count
+                          file_patterns.data(), // Filter array
+                          "ZPP files (*.zpp)",  // Filter description
+                          0                     // 0 = Only one file selectable
     );
 
   // Check if the user has aborted the selection
@@ -123,18 +124,31 @@ void SoundLoadBackend::choose_file() {
  */
 void SoundLoadBackend::start_process() {
   SoundLoadMode mode{};
-  if (auto ui{_weakUi.lock()}) { mode = (*ui)->get_sound_load_mode(); }
+  DecoderType type{};
+  if (auto ui{_weakUi.lock()}) {
+    mode = (*ui)->get_sound_load_mode();
+    type = (*ui)->get_decoder_type();
+  }
 
   switch (mode) {
     case SoundLoadMode::ZUSI:
-      if (_pManager->emplace<process::susiv2::SoundLoad>(_path))
+      if (_pManager->emplace<process::susiv2::SoundLoad>(_zpp))
         _pManager->execute();
       else std::cerr << "Manager is busy" << std::endl;
       break;
-    case SoundLoadMode::MDU:
-      if (_pManager->emplace<process::mdu_ein::SoundLoad>(_path))
-        _pManager->execute();
-      else std::cerr << "Manager is busy" << std::endl;
+    case SoundLoadMode::Track:
+      switch (type) {
+        case DecoderType::MSMNFS:
+          if (_pManager->emplace<process::mdu_ein::SoundLoad>(_zpp))
+            _pManager->execute();
+          else std::cerr << "Manager is busy" << std::endl;
+          break;
+        case DecoderType::MX:
+          if (_pManager->emplace<process::decup_ein::SoundLoad>(_zpp))
+            _pManager->execute();
+          else std::cerr << "Manager is busy" << std::endl;
+          break;
+      }
       break;
   }
 }
