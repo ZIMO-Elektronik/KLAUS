@@ -76,31 +76,24 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
  *
  */
 void UpdateBackend::choose_firmware() {
-  char const* filterPatterns[] = {"*.zsu"};
+  std::array<char const*, 1> filter_patterns{"*.zsu"};
 
-  char const* selectedPath =
-    tinyfd_openFileDialog("Select a ZSU file", // Dialog-Title
-                          "",                  // Standard-path (empty == cwd)
-                          1,                   // Filter count
-                          filterPatterns,      // Filter array
-                          "ZSU files (*.zsu)", // Filter description
-                          0                    // 0 = Only one file selectable
-    );
+  char const* c_path{tinyfd_openFileDialog(
+    "Select a Firmware file",            // Dialog-Title
+    "",                                  // Standard-path (empty == cwd)
+    filter_patterns.size(),              // Filter count
+    filter_patterns.data(),              // Filter array
+    "Firmware collection files (*.zsu)", // Filter description
+    0                                    // 0 = Only one file selectable
+    )};
 
   // Check if the user has aborted the selection
-  if (!selectedPath) {
+  if (!c_path) {
     std::cout << "Selection aborted." << std::endl;
     return;
   }
 
-  std::filesystem::path zsuPath(selectedPath);
-
-  // Print path
-  std::cout << "Selected\n";
-  std::cout << "Absolute path: " << zsuPath << "\n";
-  std::cout << "File name:     " << zsuPath.filename() << "\n";
-
-  _path = zsuPath;
+  _path = std::filesystem::path{c_path};
 
   open_file(true);
 }

@@ -71,15 +71,15 @@ void SoundLoadBackend::connect(slint::ComponentHandle<AppWindow> window) {
  *
  */
 void SoundLoadBackend::choose_file() {
-  char const* filterPatterns[] = {"*.zpp"};
+  std::array<char const*, 1> file_patterns{"*.zpp"};
 
   char const* selectedPath =
-    tinyfd_openFileDialog("Select a ZPP file", // Dialog-Title
-                          "",                  // Standard-path (empty == cwd)
-                          1,                   // Filter count
-                          filterPatterns,      // Filter array
-                          "ZPP files (*.zpp)", // Filter description
-                          0                    // 0 = Only one file selectable
+    tinyfd_openFileDialog("Select a ZPP file",  // Dialog-Title
+                          "",                   // Standard-path (empty == cwd)
+                          file_patterns.size(), // Filter count
+                          file_patterns.data(), // Filter array
+                          "ZPP files (*.zpp)",  // Filter description
+                          0                     // 0 = Only one file selectable
     );
 
   // Check if the user has aborted the selection
