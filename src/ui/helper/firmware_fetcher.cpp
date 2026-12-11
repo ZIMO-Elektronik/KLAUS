@@ -213,6 +213,10 @@ Easy::~Easy() {
  */
 void Easy::fetch(std::filesystem::path path, std::string_view url) {
   auto fp = fopen(path.string().data(), "wb");
+  if (!fp)
+    throw std::runtime_error(
+      std::format("Unable to open file [{}]", path.string()));
+
   curl_easy_setopt(curl, CURLOPT_URL, url.data());
   curl_easy_setopt(curl, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_fn);
@@ -220,7 +224,7 @@ void Easy::fetch(std::filesystem::path path, std::string_view url) {
   auto const res = curl_easy_perform(curl);
   if (res != CURLE_OK) {
     std::cerr << "Curl error: " << res << std::endl;
-    throw std::domain_error{"Unable to fetch URL"};
+    throw std::domain_error{std::format("Unable to fetch URL [{}]", url)};
   }
   fclose(fp);
 }
