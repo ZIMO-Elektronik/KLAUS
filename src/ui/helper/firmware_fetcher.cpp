@@ -247,6 +247,15 @@ size_t Easy::write_fn(void* ptr, size_t size, size_t nmemb, FILE* stream) {
 
 } // namespace detail
 
+/**
+ * Selects the downloaded update mathing the given type
+ *
+ * \note
+ * If no matching update is found, the latest matching is downloaded
+ *
+ * \param type
+ * \return std::filesystem::path
+ */
 std::filesystem::path FirmwareFetcher::select(DecoderType type) {
   switch (type) {
     case DecoderType::MSMNFS: return selectMS();

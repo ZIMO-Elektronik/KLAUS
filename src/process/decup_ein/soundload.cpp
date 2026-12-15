@@ -33,13 +33,35 @@
 
 namespace process::decup_ein {
 
+/**
+ * CTor
+ *
+ * \param path Path to ZPP file
+ */
 SoundLoad::SoundLoad(std::filesystem::path path)
   : _zpp{std::make_shared<libulf::ZPP>(path)} {}
 
+/**
+ * CTor
+ *
+ * \param zpp ZPP project
+ */
 SoundLoad::SoundLoad(std::shared_ptr<libulf::ZPP> zpp) : _zpp{zpp} {}
 
+/**
+ * DTor
+ */
 SoundLoad::~SoundLoad() { disconnect(); }
 
+/**
+ * Execute process
+ *
+ * \details
+ * This process may not execute, if no device can be found.
+ *
+ * \return true   Process started
+ * \return false  Unable to execute
+ */
 bool SoundLoad::execute() {
   if (_zpp == nullptr || !_zpp->valid() || !connect()) { return false; }
 
@@ -47,6 +69,15 @@ bool SoundLoad::execute() {
   return true;
 }
 
+/**
+ * The actual SoundLoad
+ *
+ * \details
+ * This will execute components in imperative order until either completion, or
+ * the first non-recoverable Error. Either way, the SoundLoad will be ended
+ * cleanly and the Update device is reset.
+ *
+ */
 void SoundLoad::load() {
   try {
     try {
@@ -65,7 +96,7 @@ void SoundLoad::load() {
     end();
     reset();
   } catch (libulf::ulf_error const& u) {
-    // We catch the timeout seperately because of a bug with the KLUG
+    // We catch the timeout separately because of a bug with the KLUG
     std::cerr << u.what() << std::endl;
 
     if (!_abort) pushUI({.id = type::MessageID::Done, .payload = true});
@@ -76,6 +107,12 @@ void SoundLoad::load() {
   }
 }
 
+/**
+ * Change mode to DECUP_EIN
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::mode() {
   checkAbort();
 
@@ -87,6 +124,12 @@ void SoundLoad::mode() {
                         "Unable to change mode"};
 }
 
+/**
+ * Enters Decoder(-s)
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::enter() {
   checkAbort();
 
@@ -97,6 +140,12 @@ void SoundLoad::enter() {
                         "Unable to reset decoder"};
 }
 
+/**
+ * Executes procedure to begin Soundload
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::setup() {
   checkAbort();
 
@@ -112,6 +161,12 @@ void SoundLoad::setup() {
   }
 }
 
+/**
+ * Erases Sound flash
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::erase() {
   checkAbort();
 
@@ -123,6 +178,15 @@ void SoundLoad::erase() {
       "Unable to erase decoder flash"};
 }
 
+/**
+ * Writes the project to the Decoder
+ *
+ * \note
+ * Retries each block up to 3 times
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::write() {
   auto const block_count{_zpp->blockCount()};
 
@@ -146,6 +210,12 @@ void SoundLoad::write() {
   }
 }
 
+/**
+ * Writes the project CVs to the decoder
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::writeCVs() {
   auto const cvs{_zpp->cvs()};
   for (auto const cv : cvs)
@@ -155,11 +225,22 @@ void SoundLoad::writeCVs() {
         "Unable to write CVs"};
 }
 
+/**
+ * Ends the process (cleanup)
+ *
+ * \throws process_error  If the mode is unavailable
+ * \throws ulf_error     If the communication failed
+ */
 void SoundLoad::end() {
   _lib.setRTS(false);
   _lib.setDTR(false);
 }
 
+/**
+ * Checks, if the process should be aborted
+ *
+ * \throws process_error  Abort
+ */
 void SoundLoad::checkAbort() {
   if (_abort)
     throw process_error{{.id = type::MessageID::Abort, .payload = true},

@@ -33,13 +33,35 @@
 
 namespace process::decup_ein {
 
+/**
+ * CTor
+ *
+ * \param path Path to ZSU file
+ */
 Update::Update(std::filesystem::path path)
   : _zsu{std::make_shared<libulf::ZSU>(path)} {}
 
+/**
+ * CTor
+ *
+ * \param zsu ZSU project
+ */
 Update::Update(std::shared_ptr<libulf::ZSU> zsu) : _zsu{zsu} {}
 
+/**
+ * DTor
+ */
 Update::~Update() { disconnect(); }
 
+/**
+ * Execute process
+ *
+ * \details
+ * This process may not execute, if no device can be found.
+ *
+ * \return true   Process started
+ * \return false  Unable to execute
+ */
 bool Update::execute() {
   if (_zsu == nullptr || !_zsu->valid() || !connect()) { return false; }
 
@@ -47,6 +69,15 @@ bool Update::execute() {
   return true;
 }
 
+/**
+ * The actual Update
+ *
+ * \details
+ * This will execute components in imperative order until either completion, or
+ * the first non-recoverable Error. Either way, the Update will be ended
+ * cleanly and the Update device is reset.
+ *
+ */
 void Update::update() {
   try {
     try {
@@ -75,6 +106,12 @@ void Update::update() {
   }
 }
 
+/**
+ * Change Mode to DECUP_EIN
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 void Update::mode() {
   checkAbort();
 
@@ -86,6 +123,12 @@ void Update::mode() {
                         "Unable to change mode"};
 }
 
+/**
+ * Enter Decoder(-s)
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 void Update::enter() {
   checkAbort();
 
@@ -96,6 +139,12 @@ void Update::enter() {
                         "Unable to reset decoder"};
 }
 
+/**
+ * Search a decoder using the given firmware list
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 libulf::ZSU::Firmware Update::search() {
   checkAbort();
 
@@ -112,6 +161,12 @@ libulf::ZSU::Firmware Update::search() {
   std::unreachable();
 }
 
+/**
+ * Setup update
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 void Update::setup(libulf::ZSU::Firmware& fw) {
   checkAbort();
 
@@ -123,6 +178,15 @@ void Update::setup(libulf::ZSU::Firmware& fw) {
                         "Unable to setup"};
 }
 
+/**
+ * Writes the update to the decoder
+ *
+ * \note
+ * Retries each block up to 3 times
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 void Update::write(libulf::ZSU::Firmware& fw) {
   for (unsigned int index{0u}; index < fw.blockCount(); index++) {
     checkAbort();
@@ -143,6 +207,12 @@ void Update::write(libulf::ZSU::Firmware& fw) {
   }
 }
 
+/**
+ * Ends the process (cleanup)
+ *
+ * \throws process_error  If the command failed
+ * \throws ulf_error     If the communication failed
+ */
 void Update::end() {
   if (!_abort) pushUI({.id = type::MessageID::Cleanup});
 
@@ -150,6 +220,11 @@ void Update::end() {
   _lib.setDTR(false);
 }
 
+/**
+ * Checks if the process should be aborted
+ *
+ * \throws process_error  Abort
+ */
 void Update::checkAbort() {
   if (_abort)
     throw process_error{{.id = type::MessageID::Abort, .payload = true},

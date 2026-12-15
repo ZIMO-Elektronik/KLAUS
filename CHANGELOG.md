@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.1.0 (TBD)
+
+- Add: DECUP Update
+- Add: DECUP Soundload
+- UI: Redesign to fit DECUP options
+- Build: Update libULF -> v0.4.1
+
 ## 0.0.8
 
 - UI: Display basic .zsu information

@@ -113,6 +113,11 @@ void UpdateBackend::fetch_firmware() {
   }
 }
 
+/**
+ * Selects the downloaded firmware and opens it
+ *
+ * \param type Decoder type
+ */
 void UpdateBackend::select_firmware(DecoderType type) {
   try {
     _path = helper::FirmwareFetcher::select(type);
