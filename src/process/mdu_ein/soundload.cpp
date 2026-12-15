@@ -177,7 +177,7 @@ void SoundLoad::search() {
 }
 
 /**
- * Check if the ZPP can fit into the decoder
+ * Check if the ZPP can fit into the decoder and checks load code
  *
  * \throws process_error  If the command failed
  * \throws ulf_error     If the communication failed
@@ -186,6 +186,11 @@ void SoundLoad::init() {
   if (!_lib.mdu_ein().zppValidQuery(*_zpp))
     throw process_error{{.id = type::MessageID::AbortInit, .payload = true},
                         "Not enough space in flash"};
+
+  if (!_lib.mdu_ein().zppLcDcQuery(*_zpp))
+    throw process_error{
+      {.id = type::MessageID::AbortInvalidLoadCode, .payload = true},
+      "Invalid load code"};
 }
 
 /**
@@ -229,12 +234,12 @@ void SoundLoad::erase() {
 void SoundLoad::write() {
   unsigned int index{0u};
 
-  for (int index{0}; index < _zpp->blocks(); index++) {
+  for (int index{0}; index < _zpp->blockCount(); index++) {
     checkAbort();
 
     pushUI({.id = type::MessageID::WriteFlash,
             .progress{static_cast<double>(index + 1.0) /
-                      static_cast<double>(_zpp->blocks())}});
+                      static_cast<double>(_zpp->blockCount())}});
 
     if (index % 64 == 0) lifeSign();
 
@@ -250,7 +255,7 @@ void SoundLoad::write() {
         "Too many consecutive errors"};
 
     // Check if done
-    if (index >= _zpp->blocks()) break;
+    if (index >= _zpp->blockCount()) break;
   }
 }
 

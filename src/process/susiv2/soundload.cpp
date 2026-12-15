@@ -82,6 +82,7 @@ void SoundLoad::load() {
       ping();
       mode();
       features();
+      init();
       erase();
       write();
     } catch (process_error const& e) {
@@ -128,6 +129,19 @@ void SoundLoad::features() {
 }
 
 /**
+ * Checks the project load code
+ *
+ * \throws process_error  If the load code is invalid
+ * \throws ulf_error      If the communication failed
+ */
+void SoundLoad::init() {
+  if (!_lib.susiv2().zppLcDcQuery(*_zpp))
+    throw process_error{
+      {.id = type::MessageID::AbortInvalidLoadCode, .payload = true},
+      "Invalid load code"};
+}
+
+/**
  * Erase decoder flash (and wait until complete)
  *
  * \todo
@@ -160,13 +174,13 @@ void SoundLoad::erase() {
  * \throws ulf_error     If the communication failed
  */
 void SoundLoad::write() {
-  for (unsigned int index{0}, max_index{_zpp->blocks()}; index < max_index;
+  for (unsigned int index{0}, max_index{_zpp->blockCount()}; index < max_index;
        index++) {
     checkAbort();
 
     pushUI({.id = type::MessageID::WriteFlash,
             .progress{static_cast<double>(index + 1.0) /
-                      static_cast<double>(_zpp->blocks())}});
+                      static_cast<double>(_zpp->blockCount())}});
 
     int tries{0};
     do {

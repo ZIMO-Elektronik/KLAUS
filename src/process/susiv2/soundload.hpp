@@ -62,13 +62,14 @@ struct SoundLoad : public Base {
   SoundLoad(std::shared_ptr<libulf::ZPP> zpp);
   virtual ~SoundLoad() final;
 
-  virtual bool execute();
+  virtual bool execute() override;
 
 private:
   void load();
 
   void mode();
   void features();
+  void init();
   void erase();
   void write();
   void exit();

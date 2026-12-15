@@ -62,9 +62,10 @@ struct UpdateBackend : IBackend {
   virtual void connect(slint::ComponentHandle<AppWindow>);
 
 private:
-  void choose_file();
-  void fetch_file();
-  void start_process();
+  void choose_firmware();
+  void fetch_firmware();
+  void select_firmware(DecoderType type);
+  void start_update();
 
   void open_file(bool local);
 

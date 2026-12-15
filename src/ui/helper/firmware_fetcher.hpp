@@ -31,6 +31,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
+#include "app-window.h"
 
 namespace ui::helper {
 
@@ -56,7 +57,7 @@ static std::filesystem::path cache_dir() {
  * \return dir path with file name appended
  */
 static std::filesystem::path dsw_version_path(std::filesystem::path dir) {
-  return dir / "dsw_version.txt";
+  return dir / "DSW_Version.txt";
 }
 
 /**
@@ -66,19 +67,8 @@ static std::filesystem::path dsw_version_path(std::filesystem::path dir) {
  *
  * \return dir path with file name appended
  */
-static std::filesystem::path ms_zsu_file_path(std::filesystem::path dir) {
-  return dir / "ms.zsu";
-}
-
-/**
- * Appends the mx decoder zsu file name to the given path
- *
- * \param dir directory (including ending slash)
- *
- * \return dir path with file name appended
- */
-static std::filesystem::path& mx_zsu_file_path(std::filesystem::path& dir) {
-  return dir.append("mx.zsu");
+static std::filesystem::path zsu_file_path(std::filesystem::path dir) {
+  return dir / "update.zsu";
 }
 
 /**
@@ -104,6 +94,9 @@ struct DSW {
   std::string version{}; /// Firmware version
   std::string date{};    ///< Release date
   std::string url{};     ///< Remote url
+
+  std::string_view path{}; ///< Remote path
+  std::string_view name{}; ///< Remote file name
 };
 
 /**
@@ -156,7 +149,20 @@ private:
  * Static class to fetch the latest decoder firmware
  */
 struct FirmwareFetcher {
-  static std::filesystem::path fetchLatest();
+  static void setup();
+
+  static std::filesystem::path select(DecoderType type);
+  static void fetch(bool force_fetch);
+
+private:
+  static std::filesystem::path selectMS();
+  static std::filesystem::path selectMX();
+
+  static std::filesystem::path fetchMS();
+  static std::filesystem::path fetchMX();
+
+  static std::filesystem::path fetchInfo();
+  static detail::dsw::DSW getInfo(detail::dsw::DSW::Group group);
 };
 
 } // namespace ui::helper

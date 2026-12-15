@@ -45,7 +45,7 @@ export component ModeSelector {
             model: [@tr("SUSI"), @tr("Track")];
 
             selected => {
-                root.selected-mode = self.current-index == 0 ? SoundLoadMode.ZUSI : SoundLoadMode.MDU;
+                root.selected-mode = self.current-index == 0 ? SoundLoadMode.ZUSI : SoundLoadMode.Track;
             }
         }
     }
