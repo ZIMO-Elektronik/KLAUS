@@ -61,6 +61,11 @@ struct SoundLoadBackend : IBackend {
 
 private:
   void choose_file();
+
+  void open_file();
+
+  bool can_drop(slint::DataTransfer transfer);
+
   void start_process();
 
   SoundLoadMode _mode{SoundLoadMode::ZUSI}; ///< SoundLoad mode (obsolete)

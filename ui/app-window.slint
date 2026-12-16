@@ -118,6 +118,9 @@ export component AppWindow inherits Window {
                 start-process => {
                     root.start_process();
                 }
+
+                can-drop(event) => root.can_drop(event.data) ? DragAction.copy : DragAction.none;
+                dropped(event) => root.dropped(event.data) ? DragAction.copy : DragAction.none;
             }
 
             if root.active-page == AppPage.About: AboutPage { }

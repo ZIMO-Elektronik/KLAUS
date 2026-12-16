@@ -68,6 +68,9 @@ export component SoundLoadPage inherits Rectangle {
     callback choose-file();
     callback start-process();
 
+    callback can-drop(DropEvent) -> DragAction;
+    callback dropped(DropEvent) -> DragAction;
+
     HorizontalLayout {
         alignment: LayoutAlignment.space-between;
         spacing: 5px;
@@ -184,5 +187,10 @@ export component SoundLoadPage inherits Rectangle {
         alignment: end;
 
         ProgressPopup { }
+    }
+
+    DropArea {
+        can-drop(event) => { root.can-drop(event) }
+        dropped(event) => { root.dropped(event) }
     }
 }

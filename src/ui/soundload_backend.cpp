@@ -51,6 +51,15 @@ void SoundLoadBackend::connect(slint::ComponentHandle<AppWindow> window) {
 
   window->on_choose_file([this]() { this->choose_file(); });
   window->on_start_process([this]() { this->start_process(); });
+  window->on_can_drop(
+    [this](slint::DataTransfer transfer) { return this->can_drop(transfer); });
+  window->on_dropped([this](slint::DataTransfer transfer) {
+    if (!this->can_drop(transfer)) return false;
+
+    _path = transfer.file_paths()->front();
+    open_file();
+    return true;
+  });
 
   auto const has_file{this->_zpp != nullptr};
   if (has_file) {
@@ -96,7 +105,15 @@ void SoundLoadBackend::choose_file() {
   std::cout << "File name:     " << zppPath.filename() << "\n";
 
   _path = zppPath;
+  open_file();
+}
 
+/**
+ * Opens and reads the file at _path
+ *
+ * \param local Update file is local
+ */
+void SoundLoadBackend::open_file() {
   _zpp = std::make_shared<libulf::ZPP>(_path);
   if (!_zpp->valid()) {
     // Cant read file
@@ -111,8 +128,19 @@ void SoundLoadBackend::choose_file() {
     (*ui)->set_zpp_author(_zpp->author());
     (*ui)->set_zpp_email(_zpp->email());
   }
+}
 
-  return;
+/**
+ * Checks if the DataTransfer contains an sound project file path
+ *
+ * \param transfer DataTransfer
+ *
+ * \retval true   Sound project file
+ * \retval false  Something else
+ */
+bool SoundLoadBackend::can_drop(slint::DataTransfer transfer) {
+  return (transfer.has_file_paths() && transfer.file_paths()->size() == 1 &&
+          transfer.file_paths()->front().extension() == ".zpp");
 }
 
 /**
