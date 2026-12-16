@@ -53,6 +53,9 @@ export component AppWindow inherits Window {
     in-out property <EntryType> entry-type;
     in-out property <DecoderType> decoder-type;
 
+    out property <bool> program-load-code: false;
+    out property <[int]> load-code: [0, 0, 0, 0];
+
     in-out property active-page <=> nav.active-page;
 
     in-out property <SoundLoadMode> sound-load-mode;
@@ -106,6 +109,10 @@ export component AppWindow inherits Window {
                 project-name: root.zpp_name;
                 project-author: root.zpp_author;
                 project-email: root.zpp_email;
+
+                program-load-code <=> root.program-load-code;
+                load-code <=> root.load-code;
+
                 choose-file => {
                     root.choose_file();
                 }

@@ -1,0 +1,85 @@
+/**
+ * Copyright (C) 2026 ZIMO Elektronik
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published
+ * by the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://gnu.org>.
+ *
+ *
+ *
+ *
+ *
+ * Number input fields
+ *
+ * \file    ui/utility/number-input.slint
+ * \author  Jonas Gahlert
+ * \date    16.12.2026
+ */
+
+import { Palette } from "std-widgets.slint";
+
+export component FloatInput inherits TextInput {
+    in property <float> minimum: 0.0;
+    in property <float> maximum: 1.0;
+
+    in-out property <float> number: minimum;
+
+    in property <color> border-color: Palette.alternate-background;
+    in property <length> border-radius: 2px;
+    in property <length> border-width: 1px;
+
+    input-type: decimal;
+    text: number;
+
+    Rectangle {
+        border-color: border-color;
+        border-radius: border-radius;
+        border-width: border-width;
+    }
+
+    edited => {
+        let n = self.text.to-float();
+        if n != number {
+            root.number = Math.clamp(n, minimum, maximum);
+            self.text = root.number;
+        }
+    }
+}
+
+export component IntegerInput inherits TextInput {
+    in property <int> minimum: 0;
+    in property <int> maximum: 255;
+
+    in-out property <int> number: minimum;
+
+    in property <color> border-color: Palette.alternate-background;
+    in property <length> border-radius: 2px;
+    in property <length> border-width: 1px;
+
+    Rectangle {
+        border-color: border-color;
+        border-radius: border-radius;
+        border-width: border-width;
+    }
+
+    input-type: InputType.number;
+    text: number;
+
+    edited => {
+        if !self.text.is-empty {
+            root.number = Math.clamp(self.text.to-float(), minimum, maximum);
+            self.text = root.number;
+        } else {
+            root.number = 0;
+        }
+    }
+}

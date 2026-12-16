@@ -38,15 +38,18 @@ namespace process::mdu_ein {
  *
  * \param path Path to ZPP file
  */
-SoundLoad::SoundLoad(std::filesystem::path path)
-  : _zpp{std::make_shared<libulf::ZPP>(path)} {}
+SoundLoad::SoundLoad(std::filesystem::path path,
+                     std::optional<type::LoadCode> lc)
+  : _zpp{std::make_shared<libulf::ZPP>(path)}, _lc{lc} {}
 
 /**
  * CTor
  *
  * \param zpp Shared pointer to ZPP
  */
-SoundLoad::SoundLoad(std::shared_ptr<libulf::ZPP> zpp) : _zpp{zpp} {}
+SoundLoad::SoundLoad(std::shared_ptr<libulf::ZPP> zpp,
+                     std::optional<type::LoadCode> lc)
+  : _zpp{zpp}, _lc{lc} {}
 
 /**
  * DTor
@@ -86,6 +89,7 @@ void SoundLoad::load() {
       enter();
       config();
       search();
+      programLc();
       init();
       erase();
       write();
@@ -174,6 +178,23 @@ void SoundLoad::search() {
     {.id = type::MessageID::AbortDecoderSearch, .payload = true},
     "No decoder found"};
   _err_cnt = 0uz;
+}
+
+/**
+ * Programs Loadcode to the decoder (if given)
+ *
+ * \throws process_error  Error when writing
+ * \throws ulf_error      Communication failure
+ */
+void SoundLoad::programLc() {
+  if (!_lc) return;
+
+  for (int i{0}; i < 4; i++) {
+    if (!_lib.mdu_ein().cvWrite(i + 260u, _lc->at(i)))
+      throw process_error(
+        {.id = type::MessageID::AbortInvalidLoadCode, .payload = true},
+        "Unable to program load code");
+  }
 }
 
 /**

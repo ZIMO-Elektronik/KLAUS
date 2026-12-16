@@ -31,6 +31,7 @@
 #include <ulf/cpp/libulf.hpp>
 #include <vector>
 #include "process/base.hpp"
+#include "type/load_code.hpp"
 #include "type/step.hpp"
 
 namespace process::susiv2 {
@@ -58,8 +59,8 @@ namespace process::susiv2 {
  *
  */
 struct SoundLoad : public Base {
-  SoundLoad(std::filesystem::path path);
-  SoundLoad(std::shared_ptr<libulf::ZPP> zpp);
+  SoundLoad(std::filesystem::path path, std::optional<type::LoadCode> lc);
+  SoundLoad(std::shared_ptr<libulf::ZPP> zpp, std::optional<type::LoadCode> lc);
   virtual ~SoundLoad() final;
 
   virtual bool execute() override;
@@ -69,6 +70,7 @@ private:
 
   void mode();
   void features();
+  void programLc();
   void init();
   void erase();
   void write();
@@ -77,6 +79,7 @@ private:
   void checkAbort();
 
   std::shared_ptr<libulf::ZPP> _zpp; ///< ZPP instance
+  std::optional<type::LoadCode> _lc{};
 
   int _err_cnt{0}; ///< Consecutive error counter
 };

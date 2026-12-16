@@ -20,7 +20,7 @@
  *
  * Dependency badge component
  *
- * \file    ui/utility/dependency-badge/dependency-badge.slint
+ * \file    ui/utility/dependency-badge.slint
  * \author  Jonas Gahlert
  * \date    01.10.2026
  */
@@ -33,9 +33,11 @@ export component DependencyBadge {
     HorizontalLayout {
         alignment: start;
         padding: 2px;
+
         Rectangle {
             vertical-stretch: 1;
             width: 100px;
+
             Text {
                 width: parent.width;
                 height: parent.height;

@@ -125,26 +125,43 @@ void SoundLoadBackend::choose_file() {
 void SoundLoadBackend::start_process() {
   SoundLoadMode mode{};
   DecoderType type{};
+  std::optional<type::LoadCode> load_code{};
   if (auto ui{_weakUi.lock()}) {
     mode = (*ui)->get_sound_load_mode();
     type = (*ui)->get_decoder_type();
+
+    if ((*ui)->get_program_load_code()) {
+      auto const model{(*ui)->get_load_code()};
+      load_code.emplace();
+      assert(model->row_count() == 4u);
+
+      for (uint8_t i{0u}; i < sizeof(uint32_t); i++) {
+        if (auto const row{model->row_data(i)}) {
+          assert(row <= 255u);
+          load_code->at(i) = *row;
+        } else {
+          assert(false);
+        }
+      }
+    };
   }
 
   switch (mode) {
     case SoundLoadMode::ZUSI:
-      if (_pManager->emplace<process::susiv2::SoundLoad>(_zpp))
+      if (_pManager->emplace<process::susiv2::SoundLoad>(_zpp, load_code))
         _pManager->execute();
       else std::cerr << "Manager is busy" << std::endl;
       break;
     case SoundLoadMode::Track:
       switch (type) {
         case DecoderType::MSMNFS:
-          if (_pManager->emplace<process::mdu_ein::SoundLoad>(_zpp))
+          if (_pManager->emplace<process::mdu_ein::SoundLoad>(_zpp, load_code))
             _pManager->execute();
           else std::cerr << "Manager is busy" << std::endl;
           break;
         case DecoderType::MX:
-          if (_pManager->emplace<process::decup_ein::SoundLoad>(_zpp))
+          if (_pManager->emplace<process::decup_ein::SoundLoad>(_zpp,
+                                                                load_code))
             _pManager->execute();
           else std::cerr << "Manager is busy" << std::endl;
           break;

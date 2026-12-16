@@ -31,6 +31,7 @@
 #include <ulf/cpp/libulf.hpp>
 #include <vector>
 #include "process/base.hpp"
+#include "type/load_code.hpp"
 #include "type/step.hpp"
 
 namespace process::mdu_ein {
@@ -58,8 +59,8 @@ namespace process::mdu_ein {
  *
  */
 struct SoundLoad : public Base {
-  SoundLoad(std::filesystem::path path);
-  SoundLoad(std::shared_ptr<libulf::ZPP> zpp);
+  SoundLoad(std::filesystem::path path, std::optional<type::LoadCode> lc);
+  SoundLoad(std::shared_ptr<libulf::ZPP> zpp, std::optional<type::LoadCode> lc);
   virtual ~SoundLoad();
 
   virtual bool execute() override;
@@ -71,6 +72,7 @@ private:
   void enter();
   void config();
   void search();
+  void programLc();
   void init();
   void erase();
   void write();
@@ -82,6 +84,7 @@ private:
   void checkAbort();
 
   std::shared_ptr<libulf::ZPP> _zpp; ///< ZPP instance
+  std::optional<std::array<uint8_t, 4u>> _lc{};
 
   int _err_cnt{0}; ///< Consecutive error counter
 };

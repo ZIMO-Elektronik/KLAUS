@@ -29,6 +29,7 @@
 
 #include <ulf/cpp/libulf.hpp>
 #include "process/base.hpp"
+#include "type/load_code.hpp"
 
 namespace process::decup_ein {
 
@@ -37,8 +38,8 @@ namespace process::decup_ein {
  *
  */
 struct SoundLoad : public Base {
-  SoundLoad(std::filesystem::path path);
-  SoundLoad(std::shared_ptr<libulf::ZPP> zpp);
+  SoundLoad(std::filesystem::path path, std::optional<type::LoadCode> lc);
+  SoundLoad(std::shared_ptr<libulf::ZPP> zpp, std::optional<type::LoadCode> lc);
   virtual ~SoundLoad() final;
 
   virtual bool execute() override;
@@ -48,6 +49,7 @@ private:
 
   void mode();
   void enter();
+  void programLc();
   void setup();
   void erase();
   void write();
@@ -56,7 +58,8 @@ private:
 
   void checkAbort();
 
-  std::shared_ptr<libulf::ZPP> _zpp; ///< ZPP instance
+  std::shared_ptr<libulf::ZPP> _zpp;           ///< ZPP instance
+  std::optional<std::array<uint8_t, 4>> _lc{}; ///< Load code
 };
 
 } // namespace process::decup_ein

@@ -36,15 +36,18 @@ namespace process::susiv2 {
  *
  * \param path Path to ZPP file
  */
-SoundLoad::SoundLoad(std::filesystem::path path)
-  : _zpp{std::make_shared<libulf::ZPP>(path)} {}
+SoundLoad::SoundLoad(std::filesystem::path path,
+                     std::optional<type::LoadCode> lc)
+  : _zpp{std::make_shared<libulf::ZPP>(path)}, _lc{lc} {}
 
 /**
  * CTor
  *
  * \param zpp Shared pointer to ZPP
  */
-SoundLoad::SoundLoad(std::shared_ptr<libulf::ZPP> zpp) : _zpp{zpp} {}
+SoundLoad::SoundLoad(std::shared_ptr<libulf::ZPP> zpp,
+                     std::optional<type::LoadCode> lc)
+  : _zpp{zpp}, _lc{lc} {}
 
 /**
  * DTor
@@ -82,6 +85,7 @@ void SoundLoad::load() {
       ping();
       mode();
       features();
+      programLc();
       init();
       erase();
       write();
@@ -127,6 +131,23 @@ void SoundLoad::features() {
   if (!_lib.susiv2().features())
     throw process_error{{.id = type::MessageID::AbortInit, .payload = true},
                         "Unable to request features"};
+}
+
+/**
+ * Programs Loadcode to the decoder (if given)
+ *
+ * \throws process_error  Error when writing
+ * \throws ulf_error      Communication failure
+ */
+void SoundLoad::programLc() {
+  if (!_lc) return;
+
+  for (int i{0}; i < 4; i++) {
+    if (!_lib.susiv2().cvWrite(i + 260u - 1, _lc->at(i)))
+      throw process_error(
+        {.id = type::MessageID::AbortInvalidLoadCode, .payload = true},
+        "Unable to program load code");
+  }
 }
 
 /**
