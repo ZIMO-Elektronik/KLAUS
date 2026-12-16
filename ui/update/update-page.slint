@@ -40,12 +40,9 @@ import {
     DecoderTypeSelector,
     DecoderType,
 } from "../utility/decoder-type/decoder-type-selector.slint";
-import { HelpModeButton } from "../utility/help-popup/help-mode-button.slint";
-import { HelpPopup } from "../utility/help-popup/help-popup.slint";
-import { HelpButton } from "../utility/help-popup/help-button.slint";
 import { UpdateInfoPanel } from "update-info-panel.slint";
 import { UpdateInfo } from "update-info.slint";
-import { ExplainedButton } from "../utility/explained-button.slint";
+import { TooltipButton } from "../utility/klaus-widgets.slint";
 
 export component UpdatePage inherits Rectangle {
     in property <bool> has-file: true;
@@ -84,8 +81,6 @@ export component UpdatePage inherits Rectangle {
                         font-size: 20px;
                         color: Palette.foreground;
                     }
-
-                    help-mode-button := HelpModeButton { }
                 }
 
                 OptionLevelSelector {
@@ -114,12 +109,15 @@ export component UpdatePage inherits Rectangle {
                                     text: @tr("Local firmware");
                                 }
 
-                                ExplainedButton {
-                                    button-text: @tr("Choose file");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Choose a file from your system. This allows for downgrading, as well as upgrading to beta software if applicable.");
-                                    help-enabled: help-mode-button.help-mode;
+                                Button {
+                                    text: @tr("Choose file");
+                                    enabled: !ProgressViewContext.is-process-running;
+
                                     clicked => choose-firmware();
+
+                                    Tooltip {
+                                        text: @markdown("\{@tr("Choose a file from your system.\n\nThis allows for downgrading,as well as\nupgrading to beta software if applicable.")}");
+                                    }
                                 }
                             }
                         }
@@ -136,28 +134,31 @@ export component UpdatePage inherits Rectangle {
                                     text: @tr("Official firmware");
                                 }
 
-                                ExplainedButton {
-                                    button-text: @tr("(Re-)Fetch");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Fetches the latest officialy released MS- and MX-Firmware");
-                                    help-enabled: help-mode-button.help-mode;
+                                TooltipButton {
+                                    text: @tr("(Re-)Fetch");
+                                    enabled: !ProgressViewContext.is-process-running;
+
                                     clicked => fetch-firmware();
+
+                                    tooltip: @markdown("\{@tr("Fetches the latest officially released MS- and MX-Firmware")}");
                                 }
 
-                                ExplainedButton {
-                                    button-text: @tr("Select MS Firmware");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Selects the last downloaded MS-Firmware. If none has been downloaded yet, the latest available Firmware is fetched first");
-                                    help-enabled: help-mode-button.help-mode;
+                                TooltipButton {
+                                    text: @tr("Select MS Firmware");
+                                    enabled: !ProgressViewContext.is-process-running;
+
                                     clicked => select-firmware(DecoderType.MS-MN-FS);
+
+                                    tooltip: @markdown("\{@tr("Selects the last downloaded MS-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
                                 }
 
-                                ExplainedButton {
-                                    button-text: @tr("Select MX Firmware");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Selects the last downloaded MX-Firmware. If none has been downloaded yet, the latest available Firmware is fetched first");
-                                    help-enabled: help-mode-button.help-mode;
+                                TooltipButton {
+                                    text: @tr("Select MX Firmware");
+                                    enabled: !ProgressViewContext.is-process-running;
+
                                     clicked => select-firmware(DecoderType.MX);
+
+                                    tooltip: @markdown("\{@tr("Selects the last downloaded MX-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
                                 }
                             }
                         }
@@ -171,12 +172,15 @@ export component UpdatePage inherits Rectangle {
                         HorizontalBox {
                             alignment: start;
 
-                            ExplainedButton {
-                                button-text: @tr("Start Update");
-                                button-enabled: root.has-file && !ProgressViewContext.is-process-running;
-                                help-text: @tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!");
-                                help-enabled: help-mode-button.help-mode;
+                            Button {
+                                text: @tr("Start Update");
+                                enabled: root.has-file && !ProgressViewContext.is-process-running;
+
                                 clicked => start-update();
+
+                                Tooltip {
+                                    text: @markdown("\{@tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!")}");
+                                }
                             }
 
                             if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
@@ -194,7 +198,6 @@ export component UpdatePage inherits Rectangle {
 
                         if root.option-level == OptionLevel.Expert: FirmwareSelector {
                             firmwares <=> root.firmwares;
-                            help-mode <=> help-mode-button.help-mode;
                         }
 
                         if root.option-level != OptionLevel.Expert && root.has-file: UpdateInfoPanel {
