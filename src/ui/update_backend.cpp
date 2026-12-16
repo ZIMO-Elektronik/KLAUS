@@ -53,6 +53,15 @@ void UpdateBackend::connect(slint::ComponentHandle<AppWindow> window) {
   window->on_select_firmware(
     [this](DecoderType type) { this->select_firmware(type); });
   window->on_start_process([this]() { this->start_update(); });
+  window->on_can_drop(
+    [this](slint::DataTransfer transfer) { return can_drop(transfer); });
+  window->on_dropped([this](slint::DataTransfer transfer) {
+    if (!can_drop(transfer)) return false;
+
+    this->_path = transfer.file_paths()->front();
+    open_file(true);
+    return true;
+  });
 
   auto model{window->get_firmwares()};
   if (model == nullptr) { // Create model if it does not exist
@@ -190,6 +199,19 @@ void UpdateBackend::open_file(bool local) {
   }
 
   return;
+}
+
+/**
+ * Checks if the DataTransfer contains an update file path
+ *
+ * \param transfer DataTransfer
+ *
+ * \retval true   Update file
+ * \retval false  Something else
+ */
+bool UpdateBackend::can_drop(slint::DataTransfer transfer) {
+  return (transfer.has_file_paths() && transfer.file_paths()->size() == 1 &&
+          transfer.file_paths()->front().extension() == ".zsu");
 }
 
 /**

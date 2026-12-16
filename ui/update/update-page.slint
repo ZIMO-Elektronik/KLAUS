@@ -65,6 +65,9 @@ export component UpdatePage inherits Rectangle {
 
     callback start-update();
 
+    callback can-drop(DropEvent) -> DragAction;
+    callback dropped(DropEvent) -> DragAction;
+
     VerticalLayout {
         vertical-stretch: 1;
 
@@ -211,5 +214,10 @@ export component UpdatePage inherits Rectangle {
         alignment: end;
 
         ProgressPopup { }
+    }
+
+    DropArea {
+        can-drop(event) => { root.can-drop(event) }
+        dropped(event) => { root.dropped(event) }
     }
 }

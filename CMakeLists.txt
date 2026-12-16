@@ -47,7 +47,7 @@ find_package(tinyfiledialogs CONFIG REQUIRED)
 find_package(CURL REQUIRED)
 
 if(NOT TARGET Slint::Slint)
-  cpmaddpackage("gh:slint-ui/slint#release/1")
+  cpmaddpackage("gh:slint-ui/slint#master")
 endif()
 
 if(NOT TARGET ULF::ULF)

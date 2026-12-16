@@ -69,6 +69,8 @@ private:
 
   void open_file(bool local);
 
+  bool can_drop(slint::DataTransfer transfer);
+
   void create_update_info(bool local);
   void create_firmware_list();
 

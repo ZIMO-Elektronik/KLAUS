@@ -74,6 +74,9 @@ export component AppWindow inherits Window {
     // Both SoundLoad and Update start a process
     callback start_process();
 
+    callback can_drop(data-transfer) -> bool;
+    callback dropped(data-transfer) -> bool;
+
     HorizontalLayout {
 
         // NavBar (left)
@@ -97,6 +100,9 @@ export component AppWindow inherits Window {
                 fetch-firmware => root.fetch_firmware();
                 select-firmware(type) => root.select_firmware(type);
                 start-update => root.start_process();
+
+                can-drop(event) => root.can_drop(event.data) ? DragAction.copy : DragAction.none;
+                dropped(event) => root.dropped(event.data) ? DragAction.copy : DragAction.none;
             }
 
             if root.active-page == AppPage.Soundload: SoundLoadPage {
