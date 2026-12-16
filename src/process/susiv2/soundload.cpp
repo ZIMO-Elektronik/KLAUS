@@ -87,6 +87,7 @@ void SoundLoad::load() {
       write();
     } catch (process_error const& e) {
       std::cerr << e.what() << std::endl;
+      _abort = true;
       pushUI(static_cast<type::ProcessUpdate>(e));
     }
 
