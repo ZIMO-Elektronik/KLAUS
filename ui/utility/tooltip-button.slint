@@ -1,0 +1,9 @@
+import { Button } from "std-widgets.slint";
+
+export component TooltipButton inherits Button {
+    in property <styled-text> tooltip;
+
+    Tooltip {
+        text <=> tooltip;
+    }
+}

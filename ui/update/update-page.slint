@@ -32,20 +32,17 @@ import { EntrySelector } from "entry-selector.slint";
 import { EntryType } from "entry.slint";
 import { FirmwareSelector } from "firmware-selector.slint";
 import { FirmwareAdapter } from "firmware.slint";
-import {
-    OptionLevelSelector,
-    OptionLevel,
-} from "../utility/option-level-selector/option-level-selector.slint";
-import {
-    DecoderTypeSelector,
-    DecoderType,
-} from "../utility/decoder-type/decoder-type-selector.slint";
-import { HelpModeButton } from "../utility/help-popup/help-mode-button.slint";
-import { HelpPopup } from "../utility/help-popup/help-popup.slint";
-import { HelpButton } from "../utility/help-popup/help-button.slint";
 import { UpdateInfoPanel } from "update-info-panel.slint";
 import { UpdateInfo } from "update-info.slint";
-import { ExplainedButton } from "../utility/explained-button.slint";
+import {
+    TooltipButton,
+    DecoderTypeSelector,
+    DecoderType,
+    OptionLevelSelector,
+    OptionLevel,
+    BorderedVerticalBox,
+    BorderedHorizontalBox,
+} from "../utility/klaus-widgets.slint";
 
 export component UpdatePage inherits Rectangle {
     in property <bool> has-file: true;
@@ -84,8 +81,6 @@ export component UpdatePage inherits Rectangle {
                         font-size: 20px;
                         color: Palette.foreground;
                     }
-
-                    help-mode-button := HelpModeButton { }
                 }
 
                 OptionLevelSelector {
@@ -102,86 +97,63 @@ export component UpdatePage inherits Rectangle {
                     HorizontalLayout {
                         spacing: 6px;
 
-                        Rectangle {
-                            border-color: Palette.alternate-background;
-                            border-radius: 2px;
-                            border-width: 1px;
+                        BorderedVerticalBox {
+                            name-text: @tr("Local firmware");
 
-                            VerticalBox {
-                                alignment: start;
+                            TooltipButton {
+                                text: @tr("Choose file");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                Text {
-                                    text: @tr("Local firmware");
-                                }
+                                clicked => choose-firmware();
 
-                                ExplainedButton {
-                                    button-text: @tr("Choose file");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Choose a file from your system. This allows for downgrading, as well as upgrading to beta software if applicable.");
-                                    help-enabled: help-mode-button.help-mode;
-                                    clicked => choose-firmware();
-                                }
+                                tooltip: @markdown("\{@tr("Choose a file from your system.\n\nThis allows for downgrading,as well as\nupgrading to beta software if applicable.")}");
                             }
                         }
 
-                        Rectangle {
-                            border-color: Palette.alternate-background;
-                            border-radius: 2px;
-                            border-width: 1px;
+                        BorderedVerticalBox {
+                            name-text: @tr("Official firmware");
 
-                            VerticalBox {
-                                alignment: start;
+                            TooltipButton {
+                                text: @tr("(Re-)Fetch");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                Text {
-                                    text: @tr("Official firmware");
-                                }
+                                clicked => fetch-firmware();
 
-                                ExplainedButton {
-                                    button-text: @tr("(Re-)Fetch");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Fetches the latest officialy released MS- and MX-Firmware");
-                                    help-enabled: help-mode-button.help-mode;
-                                    clicked => fetch-firmware();
-                                }
+                                tooltip: @markdown("\{@tr("Fetches the latest officially released MS- and MX-Firmware")}");
+                            }
 
-                                ExplainedButton {
-                                    button-text: @tr("Select MS Firmware");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Selects the last downloaded MS-Firmware. If none has been downloaded yet, the latest available Firmware is fetched first");
-                                    help-enabled: help-mode-button.help-mode;
-                                    clicked => select-firmware(DecoderType.MS-MN-FS);
-                                }
+                            TooltipButton {
+                                text: @tr("Select MS Firmware");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                ExplainedButton {
-                                    button-text: @tr("Select MX Firmware");
-                                    button-enabled: !ProgressViewContext.is-process-running;
-                                    help-text: @tr("Selects the last downloaded MX-Firmware. If none has been downloaded yet, the latest available Firmware is fetched first");
-                                    help-enabled: help-mode-button.help-mode;
-                                    clicked => select-firmware(DecoderType.MX);
-                                }
+                                clicked => select-firmware(DecoderType.MS-MN-FS);
+
+                                tooltip: @markdown("\{@tr("Selects the last downloaded MS-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
+                            }
+
+                            TooltipButton {
+                                text: @tr("Select MX Firmware");
+                                enabled: !ProgressViewContext.is-process-running;
+
+                                clicked => select-firmware(DecoderType.MX);
+
+                                tooltip: @markdown("\{@tr("Selects the last downloaded MX-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
                             }
                         }
                     }
 
-                    Rectangle {
-                        border-color: Palette.alternate-background;
-                        border-radius: 2px;
-                        border-width: 1px;
+                    BorderedHorizontalBox {
+                        TooltipButton {
+                            text: @tr("Start Update");
+                            enabled: root.has-file && !ProgressViewContext.is-process-running;
 
-                        HorizontalBox {
-                            alignment: start;
+                            clicked => start-update();
 
-                            ExplainedButton {
-                                button-text: @tr("Start Update");
-                                button-enabled: root.has-file && !ProgressViewContext.is-process-running;
-                                help-text: @tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!");
-                                help-enabled: help-mode-button.help-mode;
-                                clicked => start-update();
-                            }
+                            tooltip: @markdown("\{@tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!")}");
+                        }
 
-                            if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
-                                enabled: root.decoder-type == DecoderType.MS-MN-FS;
-                            }
+                        if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
+                            enabled: root.decoder-type == DecoderType.MS-MN-FS;
                         }
                     }
                 }
@@ -194,7 +166,6 @@ export component UpdatePage inherits Rectangle {
 
                         if root.option-level == OptionLevel.Expert: FirmwareSelector {
                             firmwares <=> root.firmwares;
-                            help-mode <=> help-mode-button.help-mode;
                         }
 
                         if root.option-level != OptionLevel.Expert && root.has-file: UpdateInfoPanel {
@@ -204,12 +175,12 @@ export component UpdatePage inherits Rectangle {
                 }
             }
         }
-    }
 
-    // Dock progress at the bottom
-    VerticalLayout {
-        alignment: end;
+        // Dock progress at the bottom
+        VerticalLayout {
+            alignment: end;
 
-        ProgressPopup { }
+            ProgressPopup { }
+        }
     }
 }

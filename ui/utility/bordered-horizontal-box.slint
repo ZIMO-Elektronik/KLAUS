@@ -1,0 +1,20 @@
+import { FramedHorizontalBox } from "framed-horizontal-box.slint";
+import { Palette } from "std-widgets.slint";
+
+export component BorderedHorizontalBox {
+    in property <color> border-color: Palette.alternate-background;
+    in property <length> border-radius: 2px;
+    in property <length> border-width: 1px;
+
+    in property <string> name-text;
+
+    FramedHorizontalBox {
+        border-color: root.border-color;
+        border-radius: root.border-radius;
+        border-width: root.border-width;
+
+        name-text: root.name-text;
+
+        @children
+    }
+}

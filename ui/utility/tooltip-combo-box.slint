@@ -1,0 +1,9 @@
+import { ComboBox } from "std-widgets.slint";
+
+export component TooltipComboBox inherits ComboBox {
+    in property <styled-text> tooltip;
+
+    Tooltip {
+        text <=> tooltip;
+    }
+}

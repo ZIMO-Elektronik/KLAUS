@@ -28,12 +28,10 @@
 import { ScrollView, VerticalBox } from "std-widgets.slint";
 import { FirmwareAdapter } from "firmware.slint";
 import { FirmwareEntry } from "firmware-entry.slint";
-import { HelpPopup } from "../utility/help-popup/help-popup.slint";
 
 export component FirmwareSelector inherits Rectangle {
     in property <[FirmwareAdapter]> firmwares;
 
-    in property <bool> help-mode;
     vertical-stretch: 1;
     horizontal-stretch: 1;
 
@@ -49,6 +47,10 @@ export component FirmwareSelector inherits Rectangle {
             version: @tr("Version");
             is-even: false;
             show-box: false;
+
+            Tooltip {
+                text: @markdown("\{@tr("This list allows to explicitly include decoder types for an update.\n\nBy default, all types are included, however whenever one or more\ntypes are selected, only those are included. If a connected decoder\nis not in the selection, it will not be updated.")}");
+            }
         }
 
         Rectangle {
@@ -74,18 +76,5 @@ export component FirmwareSelector inherits Rectangle {
                 }
             }
         }
-    }
-
-    HelpPopup {
-        help-text: "Choose a selection of decoder IDs (preferably your model) for the update. This can help if the update repeatedly fails at the entry";
-        visible: root.help-mode;
-
-        // This is placed relative to the center of the list container (the Rectangle). 
-        // Following its center is placed on the upper left edge of the parent (the Rectangle) 
-        // and then a minor correction is done. No, I'm not happy with this but it works and 
-        // should be rather stable (give or take a vew pixels) 
-        // This only works btw because the anchor withing a rectangle by default is it's center.
-        x: 0 - parent.width / 2;
-        y: 0 - parent.height / 2 + 16px;
     }
 }

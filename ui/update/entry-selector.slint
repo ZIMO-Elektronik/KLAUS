@@ -26,7 +26,6 @@
  */
 
 import { ComboBox } from "std-widgets.slint";
-import { ExplainedButton } from "../utility/explained-button.slint";
 import { EntryType } from "entry.slint";
 export { EntryType }
 export component EntrySelector inherits Rectangle {
@@ -60,6 +59,10 @@ export component EntrySelector inherits Rectangle {
                 } else {
                     root.type = EntryType.DCC;
                 }
+            }
+
+            Tooltip {
+                text: @markdown("\{@tr("Here, the entry for the MS update can be selected.\n\nUsually, this is not required, however, if a decoder\nrepeatedly fails to update, changing this option may help.")}");
             }
         }
     }

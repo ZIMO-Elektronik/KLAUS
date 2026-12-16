@@ -1,0 +1,36 @@
+import { TooltipComboBox } from "tooltip-combo-box.slint";
+import { HorizontalBox } from "std-widgets.slint";
+
+export component NamedTooltipComboBox {
+    in property <string> name-text;
+    in property <length> name-font-size;
+
+    in-out property <length> box-width;
+    in property <bool> box-enabled: true;
+    in property <[string]> box-model;
+    in-out property <int> box-current-index <=> box.current-index;
+    in-out property <string> box-current-value <=> box.current-value;
+
+    in property <styled-text> box-tooltip;
+
+    callback box-selected(string);
+
+    HorizontalLayout {
+        alignment: LayoutAlignment.space-between;
+        spacing: 10px;
+
+        name := Text {
+            text <=> name-text;
+            font-size <=> name-font-size;
+            vertical-alignment: center;
+        }
+
+        box := TooltipComboBox {
+            width <=> root.box-width;
+            enabled <=> box-enabled;
+            model <=> box-model;
+            tooltip <=> box-tooltip;
+            selected(current-value) => root.box-selected(current-value);
+        }
+    }
+}
