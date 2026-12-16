@@ -1,5 +1,5 @@
+import { TooltipComboBox } from "../tooltip-combo-box.slint";
 import { DecoderType } from "decoder-type.slint";
-import { ComboBox } from "std-widgets.slint";
 export { DecoderType } /// Re-Export
 export component DecoderTypeSelector {
     in-out property <DecoderType> selected-decoder-type;
@@ -7,8 +7,11 @@ export component DecoderTypeSelector {
     preferred-height: box.preferred-height;
     preferred-width: box.preferred-width;
 
-    box := ComboBox {
+    box := TooltipComboBox {
         model: ["MS-MN-FS", "MX"];
+
+        tooltip: @markdown("\{@tr("Select the type of (all) connected decoders.\n\nNote, that it is not recommended to mix MX and MS-MN-FS\ndecoders during update or sound load")}");
+
         init => {
             self.current-index = root.selected-decoder-type == DecoderType.MS-MN-FS ? 0 : 1;
         }

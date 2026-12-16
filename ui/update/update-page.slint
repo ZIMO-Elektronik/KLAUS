@@ -32,17 +32,17 @@ import { EntrySelector } from "entry-selector.slint";
 import { EntryType } from "entry.slint";
 import { FirmwareSelector } from "firmware-selector.slint";
 import { FirmwareAdapter } from "firmware.slint";
-import {
-    OptionLevelSelector,
-    OptionLevel,
-} from "../utility/option-level-selector/option-level-selector.slint";
-import {
-    DecoderTypeSelector,
-    DecoderType,
-} from "../utility/decoder-type/decoder-type-selector.slint";
 import { UpdateInfoPanel } from "update-info-panel.slint";
 import { UpdateInfo } from "update-info.slint";
-import { TooltipButton } from "../utility/klaus-widgets.slint";
+import {
+    TooltipButton,
+    DecoderTypeSelector,
+    DecoderType,
+    OptionLevelSelector,
+    OptionLevel,
+    BorderedVerticalBox,
+    BorderedHorizontalBox,
+} from "../utility/klaus-widgets.slint";
 
 export component UpdatePage inherits Rectangle {
     in property <bool> has-file: true;
@@ -97,95 +97,63 @@ export component UpdatePage inherits Rectangle {
                     HorizontalLayout {
                         spacing: 6px;
 
-                        Rectangle {
-                            border-color: Palette.alternate-background;
-                            border-radius: 2px;
-                            border-width: 1px;
+                        BorderedVerticalBox {
+                            name-text: @tr("Local firmware");
 
-                            VerticalBox {
-                                alignment: start;
+                            TooltipButton {
+                                text: @tr("Choose file");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                Text {
-                                    text: @tr("Local firmware");
-                                }
+                                clicked => choose-firmware();
 
-                                Button {
-                                    text: @tr("Choose file");
-                                    enabled: !ProgressViewContext.is-process-running;
-
-                                    clicked => choose-firmware();
-
-                                    Tooltip {
-                                        text: @markdown("\{@tr("Choose a file from your system.\n\nThis allows for downgrading,as well as\nupgrading to beta software if applicable.")}");
-                                    }
-                                }
+                                tooltip: @markdown("\{@tr("Choose a file from your system.\n\nThis allows for downgrading,as well as\nupgrading to beta software if applicable.")}");
                             }
                         }
 
-                        Rectangle {
-                            border-color: Palette.alternate-background;
-                            border-radius: 2px;
-                            border-width: 1px;
+                        BorderedVerticalBox {
+                            name-text: @tr("Official firmware");
 
-                            VerticalBox {
-                                alignment: start;
+                            TooltipButton {
+                                text: @tr("(Re-)Fetch");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                Text {
-                                    text: @tr("Official firmware");
-                                }
+                                clicked => fetch-firmware();
 
-                                TooltipButton {
-                                    text: @tr("(Re-)Fetch");
-                                    enabled: !ProgressViewContext.is-process-running;
+                                tooltip: @markdown("\{@tr("Fetches the latest officially released MS- and MX-Firmware")}");
+                            }
 
-                                    clicked => fetch-firmware();
+                            TooltipButton {
+                                text: @tr("Select MS Firmware");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                    tooltip: @markdown("\{@tr("Fetches the latest officially released MS- and MX-Firmware")}");
-                                }
+                                clicked => select-firmware(DecoderType.MS-MN-FS);
 
-                                TooltipButton {
-                                    text: @tr("Select MS Firmware");
-                                    enabled: !ProgressViewContext.is-process-running;
+                                tooltip: @markdown("\{@tr("Selects the last downloaded MS-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
+                            }
 
-                                    clicked => select-firmware(DecoderType.MS-MN-FS);
+                            TooltipButton {
+                                text: @tr("Select MX Firmware");
+                                enabled: !ProgressViewContext.is-process-running;
 
-                                    tooltip: @markdown("\{@tr("Selects the last downloaded MS-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
-                                }
+                                clicked => select-firmware(DecoderType.MX);
 
-                                TooltipButton {
-                                    text: @tr("Select MX Firmware");
-                                    enabled: !ProgressViewContext.is-process-running;
-
-                                    clicked => select-firmware(DecoderType.MX);
-
-                                    tooltip: @markdown("\{@tr("Selects the last downloaded MX-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
-                                }
+                                tooltip: @markdown("\{@tr("Selects the last downloaded MX-Firmware.\n\nIf none has been downloaded yet,\nthe latest available Firmware is fetched first")}");
                             }
                         }
                     }
 
-                    Rectangle {
-                        border-color: Palette.alternate-background;
-                        border-radius: 2px;
-                        border-width: 1px;
+                    BorderedHorizontalBox {
+                        TooltipButton {
+                            text: @tr("Start Update");
+                            enabled: root.has-file && !ProgressViewContext.is-process-running;
 
-                        HorizontalBox {
-                            alignment: start;
+                            clicked => start-update();
 
-                            Button {
-                                text: @tr("Start Update");
-                                enabled: root.has-file && !ProgressViewContext.is-process-running;
+                            tooltip: @markdown("\{@tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!")}");
+                        }
 
-                                clicked => start-update();
-
-                                Tooltip {
-                                    text: @markdown("\{@tr("Starts the update.\n\nPlease ensure that the correct decoder type is connected!")}");
-                                }
-                            }
-
-                            if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
-                                enabled: root.decoder-type == DecoderType.MS-MN-FS;
-                            }
+                        if root.option-level == OptionLevel.Advanced || root.option-level == OptionLevel.Expert: EntrySelector {
+                            enabled: root.decoder-type == DecoderType.MS-MN-FS;
                         }
                     }
                 }
@@ -207,12 +175,12 @@ export component UpdatePage inherits Rectangle {
                 }
             }
         }
-    }
 
-    // Dock progress at the bottom
-    VerticalLayout {
-        alignment: end;
+        // Dock progress at the bottom
+        VerticalLayout {
+            alignment: end;
 
-        ProgressPopup { }
+            ProgressPopup { }
+        }
     }
 }

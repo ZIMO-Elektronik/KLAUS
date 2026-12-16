@@ -1,0 +1,14 @@
+import { VerticalBox } from "std-widgets.slint";
+export component FramedVerticalBox inherits Rectangle {
+    in property <string> name-text;
+
+    VerticalBox {
+        alignment: start;
+
+        if !name-text.is-empty: Text {
+            text: name-text;
+        }
+
+        @children
+    }
+}

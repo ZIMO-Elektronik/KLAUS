@@ -25,7 +25,7 @@
  * \date    01.10.2026
  */
 
-import { ComboBox } from "std-widgets.slint";
+import { TooltipComboBox } from "../tooltip-combo-box.slint";
 import { OptionLevel } from "option-level.slint";
 export { OptionLevel } // Re-export
 
@@ -35,8 +35,11 @@ export component OptionLevelSelector inherits Rectangle {
     preferred-height: box.preferred-height;
     preferred-width: box.preferred-width;
 
-    box := ComboBox {
+    box := TooltipComboBox {
         model: [@tr("Basic"), @tr("Advanced"), @tr("Expert")];
+
+        tooltip: @markdown("\{@tr("Select the option detail level")}");
+
         init => {
             self.current-index = root.selected-level == OptionLevel.Basic ? 0 : root.selected-level == OptionLevel.Advanced ? 1 : 2;
         }

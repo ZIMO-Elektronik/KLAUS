@@ -1,0 +1,15 @@
+import { HorizontalBox } from "std-widgets.slint";
+export component FramedHorizontalBox inherits Rectangle {
+    in property <string> name-text;
+
+    HorizontalBox {
+        alignment: start;
+
+        if !name-text.is-empty: Text {
+            text: name-text;
+            vertical-alignment: center;
+        }
+
+        @children
+    }
+}
